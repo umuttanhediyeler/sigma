@@ -1,0 +1,1743 @@
+<!doctype html>
+<html lang="en" id="htmlRoot">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SIGMA</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --line: #d7dfeb;
+      --text: #1f2937;
+      --muted: #5f7086;
+      --primary: #1d4ed8;
+      --buy: #16a34a;
+      --sell: #dc2626;
+      --hold: #ca8a04;
+    }
+    * { box-sizing: border-box; }
+    html {
+      overflow-anchor: none;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      touch-action: manipulation;
+      overflow-x: clip;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; width: 100%; overflow-x: clip; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .header-note { font-size: 12px; color: #64748b; max-width: 220px; text-align: right; line-height: 1.35; }
+    h1 { margin: 0; font-size: 28px; }
+    .sub { margin-top: 4px; color: var(--muted); font-size: 14px; min-height: 2.75em; }
+    .status-banner { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 10px 0 14px; background: #f8fafc; }
+    .status-ok { background: #ecfdf3; border-color: #86efac; color: #166534; }
+    .status-degraded { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    /* minmax(0,1fr) prevents the main column growing past the viewport when tables/SVG want intrinsic width (Safari “zoom” blowout). */
+    .row { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+    .card h2 { margin: 0 0 10px; font-size: 16px; }
+    .helper { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; margin: 8px 0 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    /* 16px+ on form fields prevents iOS Safari focus-zoom on Trader Toolkit and sidebar inputs */
+    input, select, textarea {
+      width: 100%; border-radius: 8px; border: 1px solid #c6cfdb; background: #fff; padding: 9px 10px; font-size: 16px; color: var(--text);
+    }
+    button {
+      width: 100%; border-radius: 8px; border: 1px solid #c6cfdb; background: #fff; padding: 9px 10px; font-size: 14px; color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .quick button { width: auto; padding: 6px 10px; font-size: 12px; border-radius: 999px; cursor: pointer; }
+    .actions { display: grid; gap: 8px; margin-top: 12px; }
+    .btn { border: none; cursor: pointer; font-weight: 700; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e9f0ff; color: #1e3a8a; border: 1px solid #b5c9f8; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .action-note { border: 1px dashed #c7d3e4; background: #f9fbff; border-radius: 8px; padding: 8px; font-size: 12px; color: #4f5f74; }
+
+    .results { display: grid; gap: 14px; min-width: 0; overflow-x: clip; }
+    .signal-head { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: 8px; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .BUY { background: #dcfce7; color: var(--buy); }
+    .SELL { background: #fee2e2; color: var(--sell); }
+    .HOLD { background: #fef3c7; color: var(--hold); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fafcff; min-height: 52px; display: flex; flex-direction: column; justify-content: flex-start; }
+    .k { font-size: 12px; color: var(--muted); }
+    .v { font-size: 15px; font-weight: 700; margin-top: 2px; min-height: 1.35em; word-break: break-word; }
+    .trader-toolkit-card #traderToolkitKpis, .trader-toolkit-card #criticalControls { min-height: 148px; align-content: start; }
+    .trader-toolkit-card .toolkit-help-line { min-height: 3.35em; }
+    .trader-toolkit-card .trader-grid .k,
+    .trader-toolkit-card .critical-grid .k { min-height: 2.5em; }
+    .trader-toolkit-card .trader-grid .kpi,
+    .trader-toolkit-card .critical-grid .kpi { min-height: 58px; }
+    .trader-toolkit-card .trader-grid .v,
+    .trader-toolkit-card .critical-grid .v { font-variant-numeric: tabular-nums; }
+    .trader-toolkit-card input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+    .trader-toolkit-card input[type="number"]::-webkit-outer-spin-button,
+    .trader-toolkit-card input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .current-quote {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+      margin: 6px 0 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line);
+      border-radius: 8px; font-size: 13px; min-height: 2.75rem;
+    }
+    .current-quote-lbl { color: var(--muted); font-weight: 600; font-size: 12px; flex-shrink: 0; }
+    .current-quote-val { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; transition: color 0.15s ease; font-size: 13px; }
+    .current-quote-val.quote-up { color: #15803d !important; }
+    .current-quote-val.quote-down { color: #dc2626 !important; }
+    .current-quote-val.quote-flat { color: #0f172a !important; }
+    .section-title { font-size: 13px; font-weight: 700; margin: 12px 0 6px; color: #415168; }
+    .mini-signal { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .risk-low { background: #dcfce7; color: #166534; }
+    .risk-med { background: #fef3c7; color: #92400e; }
+    .risk-high { background: #fee2e2; color: #991b1b; }
+    .decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .decision-box { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #f8fbff; }
+    .decision-box .title { font-size: 11px; color: #64748b; }
+    .decision-box .value { font-size: 18px; font-weight: 800; }
+    .zone-wrap { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fbfdff; }
+    .zone-bar { height: 14px; border-radius: 999px; background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #16a34a 100%); position: relative; margin-top: 6px; }
+    .zone-pointer { position: absolute; top: -3px; width: 2px; height: 20px; background: #0f172a; }
+    .note-list { margin: 0; padding-left: 18px; font-size: 13px; color: #3f4c61; line-height: 1.4; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; table-layout: fixed; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; word-break: break-word; overflow-wrap: anywhere; }
+    th { background: #f2f6fb; color: #45556d; font-size: 12px; font-weight: 700; }
+    .bar-wrap { background: #eef2f8; border-radius: 999px; height: 8px; overflow: hidden; }
+    .bar { height: 100%; border-radius: 999px; }
+
+    .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .chart-controls select { width: auto; min-width: 130px; padding: 6px 8px; font-size: 16px; }
+    .chart-wrap {
+      border: 1px solid var(--line); border-radius: 10px; background: #fcfdff; padding: 8px;
+      max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .chart-wrap svg { display: block; width: 100%; max-width: 100%; height: 240px; }
+    .chart-meta { display: flex; justify-content: space-between; font-size: 12px; color: #55657b; margin: 4px 0 8px; }
+    .chart-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chart-pill { border-radius: 999px; padding: 4px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: #f8fbff; color: #334155; }
+    .chart-area { position: relative; }
+    .chart-tooltip { position: absolute; pointer-events: none; background: #0f172a; color: #fff; font-size: 11px; padding: 6px 8px; border-radius: 6px; display: none; transform: translate(-50%, -110%); z-index: 2; }
+    .slider-wrap { display: grid; gap: 6px; margin-top: 8px; }
+    .slider-line { display: grid; grid-template-columns: 70px 1fr 56px; gap: 8px; align-items: center; }
+    .slider-line input[type="range"] { width: 100%; }
+    .range-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+    .range-presets button { width: auto; padding: 4px 8px; font-size: 11px; border-radius: 999px; cursor: pointer; }
+
+    .trader-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .risk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .critical-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .coach-box { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #f8fbff; }
+    .coach-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .coach-text { font-size: 12px; color: #475569; line-height: 1.45; }
+    .coach-bars { display: grid; gap: 6px; margin-top: 8px; }
+    .coach-row { display: grid; grid-template-columns: 84px 1fr 46px; gap: 6px; align-items: center; font-size: 11px; color: #64748b; }
+    .coach-progress { height: 8px; background: #e5ecf7; border-radius: 999px; overflow: hidden; }
+    .coach-fill { height: 100%; border-radius: 999px; }
+    .coach-list { margin-top: 8px; padding-left: 18px; font-size: 12px; color: #475569; line-height: 1.4; }
+    .forecast-panel { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #f8fbff; margin-bottom: 8px; }
+    .forecast-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+    .forecast-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 8px; }
+    .meaning-badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; display: inline-block; }
+    .good { background:#dcfce7; color:#166534; }
+    .bad { background:#fee2e2; color:#991b1b; }
+    .neutralb { background:#fef3c7; color:#92400e; }
+    pre { margin: 0; background: #f5f8fd; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; overflow: auto; max-height: 200px; }
+    .readiness-strip { margin-bottom: 14px; }
+    .readiness-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px; }
+    .readiness-badge { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid var(--line); }
+    .readiness-badge.deployable { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .readiness-badge.cautious { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .readiness-badge.limited { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+    .readiness-badge.not_ready { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .readiness-body { display: grid; grid-template-columns: minmax(120px, 150px) 1fr; gap: 16px; align-items: center; margin-top: 8px; }
+    .readiness-big { font-size: 40px; font-weight: 800; line-height: 1; color: #1e3a8a; letter-spacing: -0.02em; }
+    .readiness-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .readiness-bar-row { display: grid; grid-template-columns: 108px 1fr 52px; gap: 8px; align-items: center; font-size: 11px; color: #475569; margin-bottom: 6px; }
+    .readiness-track { height: 10px; background: #e5ecf7; border-radius: 999px; overflow: hidden; }
+    .readiness-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #64748b, #1d4ed8); transition: width 0.35s ease; }
+    .readiness-notes { font-size: 12px; color: #475569; margin: 10px 0 0; padding-left: 18px; line-height: 1.45; }
+    .readiness-analyst-note { border-left: 3px solid #1d4ed8; padding: 8px 10px; margin: 6px 0 10px; background: #f8fbff; border-radius: 0 8px 8px 0; font-size: 12px; color: #334155; line-height: 1.5; }
+    aside.card .action-note { min-height: 4.6rem; }
+    .feat-toggles .toggle-row { min-height: 3.5rem; align-items: flex-start; }
+    .readiness-tier-table { font-size: 12px; margin-top: 8px; }
+    .readiness-tier-table tbody tr { transition: background 0.2s; }
+    .readiness-tier-table .tier-rank { font-weight: 800; color: #1e3a8a; width: 28px; text-align: center; }
+    .readiness-tier-active { background: #eff6ff !important; box-shadow: inset 0 0 0 2px #3b82f6; }
+    .readiness-tier-best { color: #166534; font-weight: 700; font-size: 11px; }
+    .guard-banner { margin-bottom: 0; }
+    .guard-ok { border-color: #86efac; background: #ecfdf3; }
+    .guard-warn { border-color: #fcd34d; background: #fffbeb; }
+    .guard-critical { border-color: #fca5a5; background: #fef2f2; }
+    .guard-list { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: #475569; line-height: 1.45; }
+    .stress-table { font-size: 12px; margin-top: 8px; }
+    .constraint-warn { font-size: 11px; color: #92400e; margin-top: 8px; padding: 6px 8px; background: #fffbeb; border-radius: 8px; border: 1px solid #fcd34d; }
+    .feat-toggles { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; background: #fafcff; }
+    .feat-toggles .section-title { margin-top: 0; }
+    .toggle-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 12px; color: #475569; line-height: 1.35; }
+    .toggle-row input { width: auto; margin-top: 3px; flex-shrink: 0; }
+    .toggle-row label { font-weight: 500; cursor: pointer; }
+    .lang-switch label { margin: 0; }
+    .lang-switch select { width: auto; min-width: 118px; font-size: 16px; }
+    .header-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; justify-content: flex-end; max-width: min(100%, 520px); }
+    .header-toolbar .field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .header-toolbar select { font-size: 15px; min-width: 112px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #stressTableWrap { min-height: 140px; }
+    @media (max-width: 1024px) {
+      .row { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trader-grid, .critical-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .readiness-body { grid-template-columns: 1fr; }
+    }
+    /* Market selects stay in DOM for logic; hidden from layout. */
+    .field-market-hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1 data-i18n="h1_title">SIGMA</h1>
+        <div class="sub" data-i18n="h1_sub">One workspace for analysis, fundamentals review, and strategy backtesting.</div>
+      </div>
+      <div class="header-toolbar lang-switch">
+        <div class="field">
+          <label for="langSelect" data-i18n="lang_label">Language</label>
+          <select id="langSelect" aria-label="Language">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+        <div class="field field-market-hidden">
+          <label for="exchangeSelect" data-i18n="label_exchange">Exchange</label>
+          <select id="exchangeSelect" aria-label="Exchange" tabindex="-1">
+            <option value="us" data-i18n-opt="opt_exchange_us">United States</option>
+            <option value="bist" data-i18n-opt="opt_exchange_bist">Turkey (BIST)</option>
+          </select>
+        </div>
+        <div class="field field-market-hidden">
+          <label for="currencySelect" data-i18n="label_currency">Display currency</label>
+          <select id="currencySelect" aria-label="Currency" tabindex="-1">
+            <option value="usd" data-i18n-opt="opt_curr_usd">US Dollar</option>
+            <option value="try" data-i18n-opt="opt_curr_try">Turkish Lira</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <aside class="card">
+        <h2 data-i18n="aside_run_title">Run Analysis</h2>
+        <label for="ticker" data-i18n="label_ticker">Ticker</label>
+        <input id="ticker" value="AAPL" />
+        <div class="helper" data-i18n="help_ticker_1">For US stocks, use Yahoo-style symbols (e.g. AAPL, MSFT, NVDA).</div>
+        <div class="helper" data-i18n="help_ticker_2">For BIST (Istanbul), enter the equity code (e.g. THYAO); we load the matching .IS ticker on Yahoo.</div>
+        <div class="current-quote" aria-live="polite">
+          <span class="current-quote-lbl" data-i18n="lbl_current_price">Current price</span>
+          <span id="currentPriceDisplay" class="current-quote-val quote-flat">—</span>
+        </div>
+
+        <label for="readinessPeers" data-i18n="label_readiness_peers">Correlation peers (optional)</label>
+        <input id="readinessPeers" data-i18n-placeholder="ph_readiness_peers" placeholder="e.g. MSFT, NVDA — for readiness basket" />
+        <div class="helper" data-i18n="help_readiness_peers">Used only for the Investment Readiness correlation leg. Leave blank to compare against SPY.</div>
+
+        <div class="input-grid">
+          <div>
+            <label for="period" data-i18n="label_analysis_period">Analysis Period</label>
+            <select id="period">
+              <option value="1d|5m" data-i18n-opt="opt_period_1d5m">1 Day (5m)</option>
+              <option value="5d|15m" data-i18n-opt="opt_period_5d15m">5 Days (15m)</option>
+              <option value="1mo|1h" data-i18n-opt="opt_period_1mo1h">1 Month (1h)</option>
+              <option value="1mo" data-i18n-opt="opt_period_1mo">1 Month</option>
+              <option value="3mo" data-i18n-opt="opt_period_3mo">3 Months</option>
+              <option value="6mo" data-i18n-opt="opt_period_6mo">6 Months</option>
+              <option value="1y" selected data-i18n-opt="opt_period_1y">1 Year</option>
+              <option value="2y" data-i18n-opt="opt_period_2y">2 Years</option>
+              <option value="5y" data-i18n-opt="opt_period_5y">5 Years</option>
+            </select>
+          </div>
+          <div>
+            <label for="btPeriod" data-i18n="label_backtest_period">Backtest Period</label>
+            <select id="btPeriod">
+              <option value="6mo" data-i18n-opt="opt_period_6mo">6 Months</option>
+              <option value="1y" data-i18n-opt="opt_period_1y">1 Year</option>
+              <option value="2y" selected data-i18n-opt="opt_period_2y">2 Years</option>
+              <option value="5y" data-i18n-opt="opt_period_5y">5 Years</option>
+              <option value="10y" data-i18n-opt="opt_period_10y">10 Years</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="btSentimentScore" data-i18n="label_bt_sentiment">Backtest Sentiment Score</label>
+        <input id="btSentimentScore" type="number" value="0.0" step="0.01" />
+        <div class="helper" data-i18n="help_bt_sentiment">Optional fixed sentiment for all bars in backtest. Range: -1 to +1.</div>
+
+        <label for="headlines" data-i18n="label_headlines">Custom Headlines (optional, one per line)</label>
+        <textarea id="headlines"></textarea>
+        <div class="helper" data-i18n="help_headlines">If provided, these lines are used in sentiment analysis.</div>
+
+        <div class="feat-toggles">
+          <div class="section-title" data-i18n="feat_optional_title">Optional features</div>
+          <div class="helper" data-i18n="feat_optional_help">Enable or disable sections. Stress scenarios use data already loaded with analysis (no extra request). Settings are saved in this browser.</div>
+          <div class="toggle-row">
+            <input type="checkbox" id="featStress" checked />
+            <label for="featStress" id="featStressLabel"><strong data-i18n="feat_stress_strong">Stress scenarios (linear marks)</strong> — <span data-i18n="feat_stress_rest">show the table from the current analysis snapshot (Trader Toolkit share count for P&amp;L).</span></label>
+          </div>
+        </div>
+
+        <div id="quickTickers" class="quick" aria-label="Popular symbols"></div>
+        <div class="actions">
+          <button id="analyzeBtn" class="btn btn-primary" data-i18n="btn_analyze">Analyze + Company Snapshot</button>
+          <div class="action-note" data-i18n="note_analyze">Runs full analysis for selected ticker: technicals, sentiment, fundamentals, decision score, chart, and company snapshot.</div>
+          <button id="backtestBtn" class="btn btn-secondary" data-i18n="btn_backtest">Run Backtest</button>
+          <div class="action-note" data-i18n="note_backtest">Simulates historical strategy behavior for the selected backtest period and returns risk/performance metrics.</div>
+        </div>
+        <div class="coach-box">
+          <div class="coach-title" data-i18n="coach_title">What Should I Do?</div>
+          <div id="coachText" class="coach-text" data-i18n="coach_placeholder">Select a ticker and period. The system will auto-refresh and suggest actions.</div>
+          <div class="coach-bars">
+            <div class="coach-row"><span data-i18n="coach_buy_setup">Buy Setup</span><div class="coach-progress"><div id="coachBuy" class="coach-fill" style="width:0%;background:#16a34a;"></div></div><span id="coachBuyPct">0%</span></div>
+            <div class="coach-row"><span data-i18n="coach_sell_risk">Sell Risk</span><div class="coach-progress"><div id="coachSell" class="coach-fill" style="width:0%;background:#dc2626;"></div></div><span id="coachSellPct">0%</span></div>
+            <div class="coach-row"><span data-i18n="coach_hold_quality">Hold Quality</span><div class="coach-progress"><div id="coachHold" class="coach-fill" style="width:0%;background:#ca8a04;"></div></div><span id="coachHoldPct">0%</span></div>
+          </div>
+          <ul id="coachDrivers" class="coach-list"><li data-i18n="coach_drivers_wait">Drivers will appear after analysis.</li></ul>
+        </div>
+        <div class="section-title" data-i18n="news_title">Latest 5 News</div>
+        <div id="newsList" style="display:grid;gap:8px;">
+          <div class="action-note" data-i18n="news_placeholder">News will load automatically for selected ticker.</div>
+        </div>
+        <div class="section-title" data-i18n="ann_title">Institution Announcements</div>
+        <div id="announcementsList" style="display:grid;gap:8px;">
+          <div class="action-note" data-i18n="ann_placeholder">Expected institutional announcements will appear here (FDA, Fed, CPI, SEC, earnings).</div>
+        </div>
+
+        <div id="investNotesPanel">
+          <div class="section-title" data-i18n="invest_notes_title">Investment notes</div>
+          <div class="helper" data-i18n="invest_notes_help">Your text is saved only on this device (browser localStorage), keyed by ticker. It is not sent to the server.</div>
+          <textarea id="investNotesTextarea" data-i18n-placeholder="invest_notes_ph" placeholder="Write your thesis, risk view, or execution plan…"></textarea>
+          <button type="button" id="investNotesSaveBtn" class="btn btn-secondary" style="margin-top:8px;" data-i18n="invest_notes_btn">Take notes about your investment.</button>
+          <div id="investNotesStatus" class="helper" style="margin-top:6px;"></div>
+        </div>
+      </aside>
+
+      <main class="results">
+        <div id="tradeGuardsBanner" class="card guard-banner guard-ok" style="display:none;"></div>
+
+        <section class="card">
+          <h2 data-i18n="chart_h2">Stock Chart</h2>
+          <div class="helper" data-i18n="chart_help">Interactive Yahoo Finance chart with candlestick/line mode, overlays, and hover OHLC details.</div>
+          <div class="forecast-panel">
+            <div class="forecast-head">
+              <strong data-i18n="forecast_title">Next Move Forecast (High-Confidence Model)</strong>
+              <span id="forecastDirection" class="meaning-badge neutralb">UNKNOWN</span>
+            </div>
+            <div class="helper" data-i18n="forecast_help">Forecast is probability-based, not certainty. Markets cannot be predicted with guaranteed 100% accuracy.</div>
+            <div id="forecastGrid" class="forecast-grid"></div>
+          </div>
+          <div id="chartBadges" class="chart-badges">
+            <span class="chart-pill">Signal: -</span>
+            <span class="chart-pill">Trend: -</span>
+            <span class="chart-pill">Expected Move: -</span>
+            <span class="chart-pill">Confidence: -</span>
+          </div>
+          <div class="chart-controls">
+            <label for="chartType" style="margin:0;" data-i18n="label_chart_type">Chart Type</label>
+            <select id="chartType">
+              <option value="line" data-i18n-opt="opt_chart_line">Line</option>
+              <option value="candles" data-i18n-opt="opt_chart_candles">Candlestick</option>
+              <option value="area" data-i18n-opt="opt_chart_area">Area</option>
+              <option value="ohlc" data-i18n-opt="opt_chart_ohlc">OHLC Bars</option>
+            </select>
+            <label for="overlaySelect" style="margin:0;" data-i18n="label_overlay">Overlay</label>
+            <select id="overlaySelect">
+              <option value="none" data-i18n-opt="opt_ov_none">None</option>
+              <option value="all" data-i18n-opt="opt_ov_all">All</option>
+              <option value="trade" data-i18n-opt="opt_ov_trade">Trade Levels</option>
+              <option value="zones" data-i18n-opt="opt_ov_zones">Risk Zones</option>
+              <option value="sma" data-i18n-opt="opt_ov_sma">SMA 20/50</option>
+              <option value="bollinger" data-i18n-opt="opt_ov_bb">Bollinger Bands</option>
+              <option value="signals" data-i18n-opt="opt_ov_signals">Buy/Sell Markers</option>
+            </select>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-meta"><span id="chartMetaLeft">-</span><span id="chartMetaRight">-</span></div>
+            <div class="chart-area">
+              <svg id="priceChart" viewBox="0 0 900 240" width="100%" height="240"></svg>
+              <div id="chartTooltip" class="chart-tooltip"></div>
+            </div>
+            <div class="slider-wrap">
+              <div class="helper" data-i18n="chart_slider_help">Start slider chooses where the visible window begins. End slider chooses where the visible window ends. Use presets for quick zoom.</div>
+              <div class="slider-line">
+                <span style="font-size:12px;" data-i18n="lbl_start">Start</span>
+                <input id="rangeStart" type="range" min="0" max="95" value="0">
+                <span id="startPct" style="font-size:12px;color:#64748b;">0%</span>
+              </div>
+              <div class="slider-line">
+                <span style="font-size:12px;" data-i18n="lbl_end">End</span>
+                <input id="rangeEnd" type="range" min="5" max="100" value="100">
+                <span id="endPct" style="font-size:12px;color:#64748b;">100%</span>
+              </div>
+              <div class="range-presets">
+                <button type="button" data-window="100" data-i18n="preset_all">All</button>
+                <button type="button" data-window="75" data-i18n="preset_75">Last 75%</button>
+                <button type="button" data-window="50" data-i18n="preset_50">Last 50%</button>
+                <button type="button" data-window="25" data-i18n="preset_25">Last 25%</button>
+                <button type="button" data-window="10" data-i18n="preset_10">Last 10%</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="signal-head">
+            <h2 style="margin:0;" data-i18n="signal_h2">Signal Overview</h2>
+            <span id="signalBadge" class="pill HOLD">HOLD</span>
+          </div>
+          <div class="decision-grid">
+            <div class="decision-box"><div class="title" data-i18n="lbl_primary_decision">Primary Decision</div><div id="primaryDecisionValue" class="value HOLD">HOLD</div></div>
+            <div class="decision-box"><div class="title" data-i18n="lbl_market_bias">Market Bias</div><div id="marketBiasValue" class="value HOLD">NEUTRAL</div></div>
+          </div>
+          <div class="zone-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;"><span data-i18n="zone_sell">Sell Zone</span><span data-i18n="zone_hold">Hold Zone</span><span data-i18n="zone_buy">Buy Zone</span></div>
+            <div class="zone-bar"><div id="zonePointer" class="zone-pointer" style="left:50%"></div></div>
+          </div>
+          <div id="signalKpis" class="kpis"></div>
+          <div class="section-title" data-i18n="sec_analyst_notes">Analyst Notes</div><ul id="notes" class="note-list"><li data-i18n="run_analysis_hint">Run analysis.</li></ul>
+          <div class="section-title" data-i18n="sec_trade_guide">Trade Decision Guide</div>
+          <table id="tradePlanTable"><thead><tr><th data-i18n="th_item">Item</th><th data-i18n="th_value">Value</th><th data-i18n="th_meaning">Meaning</th></tr></thead><tbody><tr><td colspan="3" data-i18n="no_data">No data</td></tr></tbody></table>
+          <div class="section-title" data-i18n="sec_mtf">Multi-Timeframe Alignment</div>
+          <table id="mtfTable"><thead><tr><th data-i18n="th_frame">Frame</th><th data-i18n="th_window">Window</th><th data-i18n="th_signal">Signal</th><th data-i18n="th_score">Score</th></tr></thead><tbody><tr><td colspan="4" data-i18n="no_data">No data</td></tr></tbody></table>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="tech_h2">Technical Details</h2>
+          <div class="helper" data-i18n="tech_help">Each indicator can trigger bullish, bearish, or neutral behavior. Colors and labels below explain whether each value is generally good or bad for buyers.</div>
+          <table id="technicalMeaningTable"><thead><tr><th data-i18n="th_indicator">Indicator</th><th data-i18n="th_status">Status</th><th data-i18n="th_meaning_trigger">Meaning / Trigger</th></tr></thead><tbody><tr><td colspan="3" data-i18n="no_data">No data</td></tr></tbody></table>
+          <div class="section-title" data-i18n="sec_indicator_values">Indicator Values</div>
+          <table id="indicatorsTable"><thead><tr><th data-i18n="th_indicator">Indicator</th><th data-i18n="th_value">Value</th></tr></thead><tbody><tr><td colspan="2" data-i18n="no_data">No data</td></tr></tbody></table>
+          <div class="section-title" data-i18n="sec_components">Component Contributions</div>
+          <table id="componentsTable"><thead><tr><th data-i18n="th_component">Component</th><th data-i18n="th_score">Score</th><th data-i18n="th_strength">Strength</th></tr></thead><tbody><tr><td colspan="3" data-i18n="no_data">No data</td></tr></tbody></table>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="company_h2">Company Snapshot</h2>
+          <div class="helper" data-i18n="company_help">Fundamental metrics are translated into practical decision context (valuation, quality, leverage). Labels show if metric is favorable or risky.</div>
+          <div id="companyKpis" class="kpis"></div>
+          <table id="companyMeaningTable"><thead><tr><th data-i18n="th_metric">Metric</th><th data-i18n="th_status">Status</th><th data-i18n="th_meaning_trigger">Meaning / Trigger</th></tr></thead><tbody><tr><td colspan="3" data-i18n="no_data">No data</td></tr></tbody></table>
+          <div class="section-title" data-i18n="sec_fund_signals">Fundamental Signals</div>
+          <table id="fundamentalTable"><thead><tr><th data-i18n="th_metric">Metric</th><th data-i18n="th_value">Value</th></tr></thead><tbody><tr><td colspan="2" data-i18n="no_data">No data</td></tr></tbody></table>
+          <div class="section-title" data-i18n="sec_fund_notes">Fundamental Notes</div>
+          <ul id="fundamentalNotes" class="note-list"><li>-</li></ul>
+        </section>
+
+        <section class="card readiness-strip">
+          <div class="readiness-head">
+            <h2 style="margin:0;font-size:16px;" data-i18n="readiness_h2">Investment Readiness Score</h2>
+            <span id="readinessLabel" class="readiness-badge">—</span>
+          </div>
+          <div class="helper" data-i18n-html="readiness_intro_html">This is a <strong>0–100 model hygiene</strong> score, not a buy/sell rating. It blends walk-forward stability (40%), probability calibration and drift (35%), and correlation / diversification versus your ticker plus optional peers from the left panel (25%; if peers are empty, <strong>SPY</strong> is used so the correlation leg always has a benchmark). <strong>Best outcome on this scale is DEPLOYABLE</strong> (highest tier); <strong>NOT READY</strong> is the weakest. Educational only; not investment advice.</div>
+          <div class="readiness-analyst-note" data-i18n-html="readiness_analyst_html"><strong>Analyst framing:</strong> A high readiness score means the strategy’s historical validation, signal stability, and diversification context look internally consistent enough that—as a professional—you might graduate from “spreadsheet only” to <em>small, risk-capped</em> trial size or paper trading. It does <em>not</em> prove future returns; low readiness means the same signal should carry <em>less</em> capital conviction until evidence improves.</div>
+          <div class="section-title" data-i18n="readiness_tiers_title">Readiness tiers (best → weakest)</div>
+          <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+          <table class="readiness-tier-table" id="readinessTierTable">
+            <thead><tr><th data-i18n="th_rank">#</th><th data-i18n="th_label">Label</th><th data-i18n="th_score_band">Score band</th><th data-i18n="th_meaning">Meaning</th><th data-i18n="th_pro_use">How professionals typically use it</th></tr></thead>
+            <tbody id="readinessTierTbody"></tbody>
+          </table>
+          </div>
+          <p class="readiness-tier-best" style="margin:10px 0 0;" data-i18n="readiness_tier_rank_note">Best tier = DEPLOYABLE (rank 1). Weakest = NOT READY (rank 4).</p>
+          <div class="readiness-body">
+            <div>
+              <div id="readinessScore" class="readiness-big">—</div>
+              <div class="readiness-sub" data-i18n="readiness_sub">Higher = more internal consistency before allocating real risk</div>
+            </div>
+            <div>
+              <div class="readiness-bar-row"><span data-i18n="lbl_walkforward">Walk-forward</span><div class="readiness-track"><div id="readinessBarWf" class="readiness-fill" style="width:0%"></div></div><span id="readinessPtsWf">0/40</span></div>
+              <div class="readiness-bar-row"><span data-i18n="lbl_calibration">Calibration</span><div class="readiness-track"><div id="readinessBarCal" class="readiness-fill" style="width:0%"></div></div><span id="readinessPtsCal">0/35</span></div>
+              <div class="readiness-bar-row"><span data-i18n="lbl_correlation">Correlation</span><div class="readiness-track"><div id="readinessBarCorr" class="readiness-fill" style="width:0%"></div></div><span id="readinessPtsCorr">0/25</span></div>
+            </div>
+          </div>
+          <ul id="readinessNotes" class="readiness-notes"><li data-i18n="readiness_notes_wait">Run analysis to load readiness.</li></ul>
+        </section>
+
+        <section class="card trader-toolkit-card">
+          <h2 data-i18n="toolkit_h2">Trader Toolkit</h2>
+          <div class="helper toolkit-help-line" data-i18n="toolkit_help1">Adaptive risk and position planning for professional trade execution.</div>
+          <div class="helper toolkit-help-line" data-i18n="toolkit_help2">Account Size: total capital. Risk Per Trade: percent of account allowed to lose if stop is hit. Max Allocation: max capital deployed in one trade. Fees (bps): estimated entry+exit cost in basis points.</div>
+          <div class="helper toolkit-help-line" data-i18n="toolkit_help3">Final Position Size combines risk and allocation limits. Break-even Win Rate and Edge help evaluate whether the setup is mathematically attractive.</div>
+          <div class="input-grid">
+            <div><label for="accountSize" id="accountSizeLabel" data-i18n="lbl_account_size">Account Size</label><input id="accountSize" type="number" value="100000"></div>
+            <div><label for="riskPct" data-i18n="lbl_risk_pct">Risk Per Trade (%)</label><input id="riskPct" type="number" value="1" step="0.1"></div>
+          </div>
+          <div class="risk-grid">
+            <div><label for="maxAllocPct" data-i18n="lbl_max_alloc">Max Allocation (%)</label><input id="maxAllocPct" type="number" value="20" step="1"></div>
+            <div><label for="feesBps" data-i18n="lbl_fees_bps">Round-trip Fees (bps)</label><input id="feesBps" type="number" value="10" step="1"></div>
+          </div>
+          <div id="traderToolkitKpis" class="trader-grid"></div>
+          <div class="section-title" data-i18n="sec_critical_controls">Critical Investor Controls</div>
+          <div id="criticalControls" class="critical-grid"></div>
+          <div id="constraintWarnings"></div>
+        </section>
+
+        <section class="card" id="stressSection">
+          <h2 data-i18n="stress_h2">Stress Scenarios (linear marks)</h2>
+          <div class="helper" data-i18n="stress_help">Hypothetical mark-to-market vs last reference price. Uses planned share count from Trader Toolkit when available. Does not model gaps, options, or borrow.</div>
+          <div id="stressTableWrap">
+            <div class="action-note" data-i18n="stress_placeholder">Run analysis to load scenarios.</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="backtest_h2">Backtest Metrics</h2>
+          <div class="helper" data-i18n-html="backtest_help">Runs with commission and slippage from <code>config.yaml</code> when you click Run Backtest.</div>
+          <div id="backtestKpis" class="kpis"></div>
+          <div class="section-title" data-i18n="sec_raw_backtest">Raw Backtest JSON</div>
+          <pre id="backtestRaw">{}</pre>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="debug_h2">Debug Payload</h2>
+          <pre id="rawJson">{}</pre>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const STR = {"en": {"doc_title": "SIGMA", "h1_title": "SIGMA", "h1_sub": "One workspace for analysis, fundamentals review, and strategy backtesting.", "lang_label": "Language", "label_exchange": "Exchange", "opt_exchange_us": "United States", "opt_exchange_bist": "Turkey (BIST)", "help_ticker_1": "For US stocks, use Yahoo-style symbols (e.g. AAPL, MSFT, NVDA).", "help_ticker_2": "For BIST (Istanbul), enter the equity code (e.g. THYAO); we load the matching .IS ticker on Yahoo.", "label_currency": "Display currency", "opt_curr_usd": "US Dollar", "opt_curr_try": "Turkish Lira", "chart_prices_native": "Chart: native {cur}", "aside_run_title": "Run Analysis", "label_ticker": "Ticker", "lbl_current_price": "Current price", "label_readiness_peers": "Correlation peers (optional)", "ph_readiness_peers": "e.g. MSFT, NVDA — for readiness basket", "help_readiness_peers": "Used only for the Investment Readiness correlation leg. Leave blank to compare against SPY.", "label_analysis_period": "Analysis Period", "label_backtest_period": "Backtest Period", "opt_period_1d5m": "1 Day (5m)", "opt_period_5d15m": "5 Days (15m)", "opt_period_1mo1h": "1 Month (1h)", "opt_period_1mo": "1 Month", "opt_period_3mo": "3 Months", "opt_period_6mo": "6 Months", "opt_period_1y": "1 Year", "opt_period_2y": "2 Years", "opt_period_5y": "5 Years", "opt_period_10y": "10 Years", "label_bt_sentiment": "Backtest Sentiment Score", "help_bt_sentiment": "Optional fixed sentiment for all bars in backtest. Range: -1 to +1.", "label_headlines": "Custom Headlines (optional, one per line)", "help_headlines": "If provided, these lines are used in sentiment analysis.", "feat_optional_title": "Optional features", "feat_optional_help": "Enable or disable sections. Stress scenarios use data already loaded with analysis (no extra request). Settings are saved in this browser.", "feat_stress_strong": "Stress scenarios (linear marks)", "feat_stress_rest": "show the table from the current analysis snapshot (Trader Toolkit share count for P&L).", "btn_analyze": "Analyze + Company Snapshot", "note_analyze": "Runs full analysis for selected ticker: technicals, sentiment, fundamentals, decision score, chart, and company snapshot.", "btn_backtest": "Run Backtest", "note_backtest": "Simulates historical strategy behavior for the selected backtest period and returns risk/performance metrics.", "coach_title": "What Should I Do?", "coach_placeholder": "Select a ticker and period. The system will auto-refresh and suggest actions.", "coach_buy_setup": "Buy Setup", "coach_sell_risk": "Sell Risk", "coach_hold_quality": "Hold Quality", "coach_drivers_wait": "Drivers will appear after analysis.", "news_title": "Latest 5 News", "news_placeholder": "News will load automatically for selected ticker.", "ann_title": "Institution Announcements", "ann_placeholder": "Expected institutional announcements will appear here (FDA, Fed, CPI, SEC, earnings).", "invest_notes_title": "Investment notes", "invest_notes_help": "Your text is saved only on this device (browser localStorage), keyed by ticker. It is not sent to the server.", "invest_notes_ph": "Write your thesis, risk view, or execution plan…", "invest_notes_btn": "Take notes about your investment.", "invest_notes_saved": "Notes saved on this device for this ticker.", "chart_h2": "Stock Chart", "chart_help": "Interactive Yahoo Finance chart with candlestick/line mode, overlays, and hover OHLC details.", "forecast_title": "Next Move Forecast (High-Confidence Model)", "forecast_help": "Forecast is probability-based, not certainty. Markets cannot be predicted with guaranteed 100% accuracy.", "label_chart_type": "Chart Type", "opt_chart_line": "Line", "opt_chart_candles": "Candlestick", "opt_chart_area": "Area", "opt_chart_ohlc": "OHLC Bars", "label_overlay": "Overlay", "opt_ov_none": "None", "opt_ov_all": "All", "opt_ov_trade": "Trade Levels", "opt_ov_zones": "Risk Zones", "opt_ov_sma": "SMA 20/50", "opt_ov_bb": "Bollinger Bands", "opt_ov_signals": "Buy/Sell Markers", "chart_slider_help": "Start slider chooses where the visible window begins. End slider chooses where the visible window ends. Use presets for quick zoom.", "lbl_start": "Start", "lbl_end": "End", "preset_all": "All", "preset_75": "Last 75%", "preset_50": "Last 50%", "preset_25": "Last 25%", "preset_10": "Last 10%", "signal_h2": "Signal Overview", "lbl_primary_decision": "Primary Decision", "lbl_market_bias": "Market Bias", "zone_sell": "Sell Zone", "zone_hold": "Hold Zone", "zone_buy": "Buy Zone", "sec_analyst_notes": "Analyst Notes", "run_analysis_hint": "Run analysis.", "sec_trade_guide": "Trade Decision Guide", "th_item": "Item", "th_value": "Value", "th_meaning": "Meaning", "no_data": "No data", "sec_mtf": "Multi-Timeframe Alignment", "th_frame": "Frame", "th_window": "Window", "th_signal": "Signal", "th_score": "Score", "tech_h2": "Technical Details", "tech_help": "Each indicator can trigger bullish, bearish, or neutral behavior. Colors and labels below explain whether each value is generally good or bad for buyers.", "th_indicator": "Indicator", "th_status": "Status", "th_meaning_trigger": "Meaning / Trigger", "sec_indicator_values": "Indicator Values", "sec_components": "Component Contributions", "th_component": "Component", "th_strength": "Strength", "company_h2": "Company Snapshot", "company_help": "Fundamental metrics are translated into practical decision context (valuation, quality, leverage). Labels show if metric is favorable or risky.", "th_metric": "Metric", "sec_fund_signals": "Fundamental Signals", "sec_fund_notes": "Fundamental Notes", "readiness_h2": "Investment Readiness Score", "readiness_intro_html": "This is a <strong>0–100 model hygiene</strong> score, not a buy/sell rating. It blends walk-forward stability (40%), probability calibration and drift (35%), and correlation / diversification versus your ticker plus optional peers from the left panel (25%; if peers are empty, <strong>SPY</strong> is used so the correlation leg always has a benchmark). <strong>Best outcome on this scale is DEPLOYABLE</strong> (highest tier); <strong>NOT READY</strong> is the weakest. Educational only; not investment advice.", "readiness_analyst_html": "<strong>Analyst framing:</strong> A high readiness score means the strategy’s historical validation, signal stability, and diversification context look internally consistent enough that—as a professional—you might graduate from “spreadsheet only” to <em>small, risk-capped</em> trial size or paper trading. It does <em>not</em> prove future returns; low readiness means the same signal should carry <em>less</em> capital conviction until evidence improves.", "readiness_tiers_title": "Readiness tiers (best → weakest)", "th_rank": "#", "th_label": "Label", "th_score_band": "Score band", "th_pro_use": "How professionals typically use it", "readiness_tier_rank_note": "Best tier = DEPLOYABLE (rank 1). Weakest = NOT READY (rank 4).", "readiness_sub": "Higher = more internal consistency before allocating real risk", "lbl_walkforward": "Walk-forward", "lbl_calibration": "Calibration", "lbl_correlation": "Correlation", "readiness_notes_wait": "Run analysis to load readiness.", "toolkit_h2": "Trader Toolkit", "toolkit_help1": "Adaptive risk and position planning for professional trade execution.", "toolkit_help2": "Account Size: total capital. Risk Per Trade: percent of account allowed to lose if stop is hit. Max Allocation: max capital deployed in one trade. Fees (bps): estimated entry+exit cost in basis points.", "toolkit_help3": "Final Position Size combines risk and allocation limits. Break-even Win Rate and Edge help evaluate whether the setup is mathematically attractive.", "lbl_account_size": "Account Size", "lbl_account_usd_hint": "Account in USD", "lbl_account_try_hint": "Account in TRY", "lbl_risk_pct": "Risk Per Trade (%)", "lbl_max_alloc": "Max Allocation (%)", "lbl_fees_bps": "Round-trip Fees (bps)", "sec_critical_controls": "Critical Investor Controls", "stress_h2": "Stress Scenarios (linear marks)", "stress_help": "Hypothetical mark-to-market vs last reference price. Uses planned share count from Trader Toolkit when available. Does not model gaps, options, or borrow.", "stress_placeholder": "Run analysis to load scenarios.", "stress_shock": "Shock", "stress_price": "Price", "stress_pnl": "P&L", "stress_ref": "Reference <strong>{r}</strong> · planned shares <strong>{s}</strong> (Trader Toolkit).", "stress_no_price": "No stress table (need a valid last price from analysis).", "stress_disclaimer": "Linear mark-to-market only; gaps, borrow, and liquidity not modeled.", "backtest_h2": "Backtest Metrics", "backtest_help": "Runs with commission and slippage from <code>config.yaml</code> when you click Run Backtest.", "sec_raw_backtest": "Raw Backtest JSON", "debug_h2": "Debug Payload", "tier_badge_DEPLOYABLE": "DEPLOYABLE", "tier_badge_CAUTIOUS": "CAUTIOUS", "tier_badge_LIMITED": "LIMITED", "tier_badge_NOT_READY": "NOT READY", "readiness_loading": "LOADING", "readiness_unavailable": "UNAVAILABLE", "tier_DEPLOYABLE_mean": "Walk-forward, calibration, and correlation legs are collectively strong; fewer red flags that the edge is pure curve-fit or unstable.", "tier_DEPLOYABLE_use": "Eligible for cautious live trial or paper with strict risk limits; still requires independent thesis and macro check.", "tier_CAUTIOUS_mean": "Mixed quality—some checks pass, others are mediocre (e.g., decent walk-forward but elevated drift, or OK calibration but high cluster correlation).", "tier_CAUTIOUS_use": "Reduce size, widen risk buffers, or wait for more data; often used for watchlist / partial position only.", "tier_LIMITED_mean": "Evidence is weak or uneven; model may be fragile, poorly calibrated, or exposed to concentrated factor risk.", "tier_LIMITED_use": "Research and paper only; no meaningful capital until scores improve or the thesis is validated elsewhere.", "tier_NOT_READY_mean": "Major gaps: insufficient walk-forward support, unreliable calibration, or correlation context suggests high overlap risk.", "tier_NOT_READY_use": "Do not deploy capital on this signal alone; fix data horizon, methodology, or portfolio construction first.", "no_notes": "No notes available.", "no_extra_notes": "No extra notes.", "kpi_ticker": "Ticker", "kpi_score": "Score", "kpi_confidence": "Confidence", "kpi_sentiment": "Sentiment", "kpi_long_name": "Long Name", "kpi_sector": "Sector", "kpi_mcap": "Market Cap", "kpi_pe": "P/E", "fund_score": "Score", "fund_label": "Label", "fund_trailing_pe": "Trailing P/E", "fund_pb": "Price to Book", "fund_pm": "Profit Margins", "fund_de": "Debt to Equity", "fund_roe": "Return on Equity", "ind_close": "Close", "ind_rsi": "RSI", "ind_macd_line": "MACD Line", "ind_macd_signal": "MACD Signal", "ind_macd_hist": "MACD Hist", "ind_sma_s": "SMA Short", "ind_sma_l": "SMA Long", "ind_ema_s": "EMA Short", "ind_ema_l": "EMA Long", "ind_bb_pct": "BB %", "ind_bb_w": "BB Width", "ind_stoch_k": "Stoch K", "ind_stoch_d": "Stoch D", "ind_atr": "ATR", "kpi_final_pos": "Final Position Size", "kpi_risk_amt": "Risk Amount", "kpi_cap_used": "Capital Used", "kpi_rr": "R/R Ratio", "kpi_stop_d": "Stop-Loss $", "kpi_tgt_d": "Target Profit $", "kpi_fmt_shares": "{n} shares", "cr_breakeven": "Break-even Win Rate", "cr_pos_risk": "Position Risk %", "cr_fees": "Estimated Fees", "cr_cap_risk": "Capital at Risk", "cr_edge": "Edge (45/55 model)", "cwarn_alloc": "Max allocation ({p}%) exceeds the suggested single-name cap ({c}%) from analysis risk constraints.", "cwarn_guard": "Pre-commitment guard suggests treating new risk as blocked or heavily reduced (earnings / liquidity).", "tp_sig": "Signal", "tp_sig_m": "Current model action based on weighted score.", "tp_score": "Score", "tp_score_m": "Final weighted score from technical + sentiment + fundamental data.", "tp_conf": "Confidence", "tp_conf_m": "Confidence increases as score moves away from neutral zone.", "tp_trend": "Trend", "tp_trend_m": "Trend check from moving averages and MACD.", "tp_risk": "Risk", "tp_risk_m": "Volatility risk estimate based on ATR and price movement.", "tp_stop": "Stop-Loss", "tp_stop_m": "Defensive stop price using ATR buffer.", "tp_take": "Take-Profit", "tp_take_m": "Profit target using risk/reward framework.", "risk_low": "Low", "risk_med": "Medium", "risk_high": "High", "bt_tr": "Total Return", "bt_sharpe": "Sharpe", "bt_wr": "Win Rate", "bt_mdd": "Max Drawdown", "coach_a_buy": "Bias is bullish. Scale in gradually near support and use ATR-based stop-loss.", "coach_a_sell": "Risk is elevated. Reduce size, tighten stops, and avoid aggressive long entries.", "coach_a_hold": "Mixed setup. Wait for confirmation (breakout, momentum, or cleaner trend alignment).", "coach_d_rsi_os": "oversold → rebound potential", "coach_d_rsi_ob": "overbought → pullback risk", "coach_d_rsi_mid": "balanced momentum zone", "coach_d_macd_up": "upward momentum acceleration", "coach_d_macd_dn": "downward pressure", "coach_d_macd_flat": "flat momentum", "coach_d_bb_lo": "price near lower band (value zone)", "coach_d_bb_hi": "price near upper band (exhaustion risk)", "coach_d_bb_mid": "mid-band equilibrium", "coach_d_cause": "Cause → effect: higher volatility widens stops and reduces position size; lower volatility allows tighter risk and larger size.", "news_untitled": "Untitled", "news_src": "Source", "news_open": "Open article", "news_none": "No recent news available for this ticker.", "ann_none": "No announcements found.", "badge_signal": "Signal:", "badge_trend": "Trend:", "badge_confidence": "Confidence:", "badge_pred_conf": "Prediction confidence:", "badge_exp_rise": "Expected to rise", "badge_exp_fall": "Expected to fall", "badge_exp_side": "Expected sideways", "trend_mixed": "Bull/bear mixed", "trend_bull": "BULL", "trend_bear": "BEAR", "fc_rise": "EXPECTED RISE", "fc_fall": "EXPECTED FALL", "fc_side": "SIDEWAYS", "fc_horizon": "Horizon", "fc_direction": "Direction", "fc_confidence": "Confidence", "fc_move": "Expected move", "fc_dir_up": "UP", "fc_dir_down": "DOWN", "fc_dir_unk": "UNKNOWN", "sig_buy": "BUY", "sig_sell": "SELL", "sig_hold": "HOLD", "tm_rsi_good": "GOOD FOR BUY", "tm_rsi_bad": "RISKY FOR BUY", "tm_rsi_neu": "NEUTRAL", "tm_rsi_m1": "Oversold condition may trigger rebound entries.", "tm_rsi_m2": "Overbought condition may trigger profit-taking/pullback.", "tm_rsi_m3": "No strong momentum edge.", "tm_macd_bull": "BULLISH MOMENTUM", "tm_macd_bear": "BEARISH MOMENTUM", "tm_macd_flat": "FLAT", "tm_macd_m1": "Momentum supports continuation up.", "tm_macd_m2": "Momentum supports continuation down.", "tm_macd_m3": "Momentum transition zone.", "tm_bb_val": "VALUE ZONE", "tm_bb_ext": "EXTENSION RISK", "tm_bb_bal": "BALANCED", "tm_bb_m1": "Price near lower band; mean-reversion setups possible.", "tm_bb_m2": "Price stretched near upper band; reversal risk rises.", "tm_bb_m3": "Mid-band; trend confirmation needed.", "tm_atr_lo": "LOW VOL", "tm_atr_hi": "HIGH VOL", "tm_atr_md": "MODERATE VOL", "tm_atr_m1": "Lower volatility allows tighter stop and larger size.", "tm_atr_m2": "High volatility requires wider stop and smaller size.", "tm_atr_m3": "Manage position sizing normally.", "tm_macd_name": "MACD Histogram", "tm_bb_name": "Bollinger Position", "tm_atr_name": "ATR/Price", "cm_pe_att": "ATTRACTIVE", "cm_pe_exp": "EXPENSIVE", "cm_pe_fair": "FAIR", "cm_pe_m1": "Valuation may support long-term buying.", "cm_pe_m2": "Valuation risk; growth assumptions priced in.", "cm_pe_m3": "Reasonable valuation, confirm with growth/profitability.", "cm_de_ok": "HEALTHY LEVERAGE", "cm_de_risk": "LEVERAGE RISK", "cm_de_man": "MANAGEABLE", "cm_de_m1": "Balance sheet supports resilience.", "cm_de_m2": "Debt pressure can amplify downside in stress.", "cm_de_m3": "Leverage acceptable but monitor rates/cash flow.", "cm_pm_str": "STRONG MARGINS", "cm_pm_weak": "WEAK MARGINS", "cm_pm_avg": "AVERAGE", "cm_pm_m1": "Operational efficiency supports earnings quality.", "cm_pm_m2": "Thin margins increase earnings fragility.", "cm_pm_m3": "Margins are acceptable but not dominant.", "cm_pe_name": "P/E", "cm_de_name": "Debt/Equity", "cm_pm_name": "Profit Margin", "guard_pre": "Pre-commitment checks:", "guard_clear": "CLEAR — no earnings blackout and liquidity passes threshold. Next earnings: {d}{days}. Avg $ volume (≈20d): {vol}.", "guard_unknown": "unknown", "guard_issues": "Advisory only — align with your mandate and compliance rules.", "guard_verdict": "Pre-commitment checks:", "chart_no_data": "No chart data available for selected window.", "chart_meta_nodata": "No data", "chart_meta_minmax": "Min {lo} / Max {hi}", "chart_meta_left": "{t} | {p}/{i} | points: {n}", "impact_high": "HIGH", "impact_medium": "MEDIUM", "impact_low": "LOW"}, "tr": {"doc_title": "SIGMA", "h1_title": "SIGMA", "h1_sub": "Analizi, şirket görünümünü ve strateji testini tek ekranda birleştirir.", "lang_label": "Dil", "label_exchange": "Borsa", "opt_exchange_us": "ABD", "opt_exchange_bist": "Türkiye (BIST)", "help_ticker_1": "ABD hisseleri için Yahoo sembolü kullanın (ör. AAPL, MSFT, NVDA).", "help_ticker_2": "BIST (İstanbul) için hisse kodunu yazın (ör. THYAO); veriyi Yahoo’da .IS uzantısıyla yükleriz.", "label_currency": "Gösterim para birimi", "opt_curr_usd": "ABD doları", "opt_curr_try": "Türk lirası", "chart_prices_native": "Grafik: yerel {cur}", "aside_run_title": "Analiz", "label_ticker": "Sembol", "lbl_current_price": "Güncel fiyat", "label_readiness_peers": "Kıyas payları (isteğe bağlı)", "ph_readiness_peers": "Örn. MSFT, NVDA — çeşitlendirme için", "help_readiness_peers": "Yalnızca hazırlık skorundaki korelasyon bileşeninde kullanılır. Boş bırakırsanız kıyas için SPY alınır.", "label_analysis_period": "Analiz aralığı", "label_backtest_period": "Test aralığı", "opt_period_1d5m": "1 Gün (5 dk)", "opt_period_5d15m": "5 Gün (15 dk)", "opt_period_1mo1h": "1 Ay (1 sa)", "opt_period_1mo": "1 Ay", "opt_period_3mo": "3 Ay", "opt_period_6mo": "6 Ay", "opt_period_1y": "1 Yıl", "opt_period_2y": "2 Yıl", "opt_period_5y": "5 Yıl", "opt_period_10y": "10 Yıl", "label_bt_sentiment": "Backtest duygu skoru", "help_bt_sentiment": "Tüm tarihsel çubuklara tek bir duygu skoru sabitler (−1 … +1). İsteğe bağlı.", "label_headlines": "Özel başlıklar (isteğe bağlı, satır satır)", "help_headlines": "Doldurursanız haber/duygu tarafında bu metinler kullanılır.", "feat_optional_title": "Ek bölümler", "feat_optional_help": "İstemediğiniz kartları kapatabilirsiniz. Stres tablosu zaten yüklenen analiz verisinden üretilir; ek sunucu çağrısı yok. Tercihler bu tarayıcıda saklanır.", "feat_stress_strong": "Stres tablosu (düz fiyat şokları)", "feat_stress_rest": "son analiz özetine göre dolar bazlı K/Z; pay adedi işlem araçlarından gelir.", "btn_analyze": "Analiz et · şirket özeti", "note_analyze": "Teknik göstergeler, haber duyarlılığı, temel özet, sinyal ve grafik tek seferde güncellenir.", "btn_backtest": "Strateji testini çalıştır", "note_backtest": "Seçtiğiniz tarih aralığında stratejinin geçmiş davranışını simüle eder; getiri ve risk metriklerini gösterir.", "coach_title": "Ne yapmalıyım?", "coach_placeholder": "Sembol ve aralık seçin; özet otomatik yenilenir.", "coach_buy_setup": "Alış tarafı", "coach_sell_risk": "Satış riski", "coach_hold_quality": "Bekleme kalitesi", "coach_drivers_wait": "Analiz sonrası sinyalin dayanakları burada listelenir.", "news_title": "Son haberler (5)", "news_placeholder": "Seçili sembol için haberler yüklenecek.", "ann_title": "Piyasa takvimi", "ann_placeholder": "Önemli veri ve kurum duyuruları (ör. Fed, enflasyon, bilanço) burada özetlenir.", "invest_notes_title": "Not defteri", "invest_notes_help": "Notlar yalnızca bu cihazda, sembol bazında saklanır; sunucuya gitmez.", "invest_notes_ph": "Görüşünüzü, risk notunuzu veya işlem planınızı yazın…", "invest_notes_btn": "Yatırımınızla ilgili not alın.", "invest_notes_saved": "Not kaydedildi (bu cihaz, bu sembol).", "chart_h2": "Fiyat grafiği", "chart_help": "Yahoo Finance verisi: mum veya çizgi, katmanlar ve üzerine gelince OHLC bilgisi.", "forecast_title": "Kısa vadeli yön tahmini (yüksek güven modeli)", "forecast_help": "Tahmin olasılıksal bir özetdir; kesin sonuç değildir. Piyasa davranışı garanti edilemez.", "label_chart_type": "Grafik tipi", "opt_chart_line": "Çizgi", "opt_chart_candles": "Mum", "opt_chart_area": "Alan", "opt_chart_ohlc": "OHLC", "label_overlay": "Üst katman", "opt_ov_none": "Yok", "opt_ov_all": "Tümü", "opt_ov_trade": "Alım-satım çizgileri", "opt_ov_zones": "Risk bölgeleri", "opt_ov_sma": "SMA 20 / 50", "opt_ov_bb": "Bollinger", "opt_ov_signals": "Al/sat işaretleri", "chart_slider_help": "Sol kaydırıcı pencerenin başlangıcını, sağ kaydırıcı bitişini belirler. Hızlı seçim için ön ayar düğmelerini kullanın.", "lbl_start": "Başlangıç", "lbl_end": "Bitiş", "preset_all": "Tümü", "preset_75": "Son %75", "preset_50": "Son %50", "preset_25": "Son %25", "preset_10": "Son %10", "signal_h2": "Sinyal panosu", "lbl_primary_decision": "Ana karar", "lbl_market_bias": "Piyasa yönü", "zone_sell": "Satış bandı", "zone_hold": "Nötr bölge", "zone_buy": "Alış bandı", "sec_analyst_notes": "Model notları", "run_analysis_hint": "Önce analiz çalıştırın.", "sec_trade_guide": "Karar özeti", "th_item": "Başlık", "th_value": "Değer", "th_meaning": "Yorum", "no_data": "Veri yok", "sec_mtf": "Zaman dilimleri uyumu", "th_frame": "Dilim", "th_window": "Aralık", "th_signal": "Sinyal", "th_score": "Skor", "tech_h2": "Teknik tablo", "tech_help": "Göstergeler alım tarafı için lehte veya riskli anlamlar taşıyabilir; renkli rozetler bunu özetler.", "th_indicator": "Gösterge", "th_status": "Durum", "th_meaning_trigger": "Ne anlama geliyor?", "sec_indicator_values": "Ham değerler", "sec_components": "Skora katkı", "th_component": "Bileşen", "th_strength": "Güç", "company_h2": "Şirket görünümü", "company_help": "Çarpanlar değerleme, kârlılık ve bilanço riski çerçevesinde yorumlanır.", "th_metric": "Çarpan", "sec_fund_signals": "Temel özet", "sec_fund_notes": "Temel notlar", "readiness_h2": "Strateji hazırlık skoru", "readiness_intro_html": "Bu skor <strong>al/sat tavsiyesi değildir</strong>; stratejinin <strong>0–100 model tutarlılığını</strong> özetler. Dört parça vardır: ileriye dönük pencere doğrulaması (%40), olasılık kalitesi ve sapma (%35), sembolünüz ile (isteğe bağlı) kıyas payları veya <strong>SPY</strong> üzerinden çeşitlendirme (%25). Üst kademe <strong>uygulanabilir</strong>, alt kademe <strong>hazır değil</strong> anlamına gelir. Eğitim amaçlıdır.", "readiness_analyst_html": "<strong>Pratik okuma:</strong> Skor yükseldikçe sinyalin geçmişte daha tutarlı ve çeşitlendirme açısından daha anlamlı göründüğünü söyleyebilirsiniz; bu <em>gelecek getiri garantisi değildir</em>. Düşük skorda aynı sinyale daha az sermaye veya önce kağıt işlem uygun olabilir.", "readiness_tiers_title": "Kademeler (en güçlüden en zayıfa)", "th_rank": "#", "th_label": "Kademe", "th_score_band": "Skor aralığı", "th_pro_use": "Tipik kullanım", "readiness_tier_rank_note": "1 = en güçlü kademe, 4 = en zayıf.", "readiness_sub": "Yüksek skor, gerçek para riskine geçmeden önce daha tutarlı bir özet olduğunu gösterir.", "lbl_walkforward": "Örnek dışı doğrulama", "lbl_calibration": "Kalibrasyon", "lbl_correlation": "Çeşitlendirme / korelasyon", "readiness_notes_wait": "Skor için analiz çalıştırın.", "toolkit_h2": "İşlem araçları", "toolkit_help1": "Stop ve hedefe göre pozisyon büyüklüğü, risk bütçesi ve ücretleri bir arada hesaplar.", "toolkit_help2": "Hesap: toplam özkaynak. İşlem riski: stop gerçekleşirse kayda razı olunan yüzde. Tavan tahsis: tek isme ayıracağınız sermaye üst sınırı. Bps: gidiş-dönüş işlem maliyeti (yaklaşık).", "toolkit_help3": "Nihai adet, risk ve tahsis tavanının kesişimidir. Başabaş kazanma oranı ve beklenen avantaj, kurulumun matematiksel çekiciliğine hızlı bakış sağlar.", "lbl_account_size": "Hesap büyüklüğü", "lbl_account_usd_hint": "Hesap USD cinsinden", "lbl_account_try_hint": "Hesap TRY cinsinden", "lbl_risk_pct": "İşlem başına risk (%)", "lbl_max_alloc": "Azami tahsis (%)", "lbl_fees_bps": "Toplam komisyon (bps)", "sec_critical_controls": "Risk kontrolleri", "stress_h2": "Stres tablosu (düz fiyat şoku)", "stress_help": "Son fiyata göre teorik değerleme; işlem araçlarındaki adet varsa K/Z onunla hesaplanır. Gap, opsiyon ve ödünç içermez.", "stress_placeholder": "Tablo için önce analiz çalıştırın.", "stress_shock": "Şok %", "stress_price": "Fiyat", "stress_pnl": "K/Z ($)", "stress_ref": "Referans <strong>{r}</strong> · adet <strong>{s}</strong> (işlem araçları).", "stress_no_price": "Geçerli kapanış yok; stres tablosu üretilemedi.", "stress_disclaimer": "Basit doğrusal senaryo; likidite ve gerçek piyasa koşulları yansıtılmaz.", "backtest_h2": "Strateji testi özeti", "backtest_help": "Testi çalıştırınca komisyon ve kayma, <code>config.yaml</code> içindeki ayarlara göre uygulanır.", "sec_raw_backtest": "Ham test çıktısı (JSON)", "debug_h2": "Hata ayıklama (JSON)", "tier_badge_DEPLOYABLE": "Uygulanabilir", "tier_badge_CAUTIOUS": "Temkinli", "tier_badge_LIMITED": "Kısıtlı", "tier_badge_NOT_READY": "Hazır değil", "readiness_loading": "Yükleniyor…", "readiness_unavailable": "Veri yok", "tier_DEPLOYABLE_mean": "Geçmiş doğrulama, kalibrasyon ve çeşitlendirme birlikte güçlü; strateji “şansa dayalı” görünme riski görece düşük.", "tier_DEPLOYABLE_use": "Düşük boyutlu canlı deneme veya kağıt işlem düşünülebilir; yine de kendi teziniz ve makro görünüm şart.", "tier_CAUTIOUS_mean": "Tablo karışık: bazı testler iyi, bazıları orta; örneğin doğrulama iyi ama sapma yüksek, ya da kalibrasyon tutarlı ama sepete fazla benziyor.", "tier_CAUTIOUS_use": "Pozisyonu küçültün, stop/tahsis tamponunu genişletin veya daha fazla gözlem bekleyin; genelde izleme veya kısmi pozisyon.", "tier_LIMITED_mean": "Kanıt zayıf veya tutarsız; model kırılgan veya tek faktöre fazla bağlı olabilir.", "tier_LIMITED_use": "Araştırma ve kağıt işlem aşamasında kalın; skor iyileşene kadar anlamlı sermaye önerilmez.", "tier_NOT_READY_mean": "Ciddi boşluklar var: yetersiz dış örnek doğrulama, zayıf olasılık uyumu veya yüksek örtüşme riski.", "tier_NOT_READY_use": "Bu sinyalle tek başına pozisyon açmayın; veri aralığı, yöntem veya portföyü gözden geçirin.", "no_notes": "Not yok.", "no_extra_notes": "Ek not yok.", "kpi_ticker": "Sembol", "kpi_score": "Skor", "kpi_confidence": "Güven", "kpi_sentiment": "Duygu", "kpi_long_name": "Uzun Ad", "kpi_sector": "Sektör", "kpi_mcap": "Piyasa Değeri", "kpi_pe": "F/K", "fund_score": "Skor", "fund_label": "Etiket", "fund_trailing_pe": "Sürdüren F/K", "fund_pb": "Defter Değeri Çarpanı", "fund_pm": "Kâr Marjları", "fund_de": "Borç/Özsermaye", "fund_roe": "Özsermaye Kârlılığı", "ind_close": "Kapanış", "ind_rsi": "RSI", "ind_macd_line": "MACD Çizgisi", "ind_macd_signal": "MACD Sinyali", "ind_macd_hist": "MACD Hist.", "ind_sma_s": "Kısa SMA", "ind_sma_l": "Uzun SMA", "ind_ema_s": "Kısa EMA", "ind_ema_l": "Uzun EMA", "ind_bb_pct": "BB %", "ind_bb_w": "BB Genişliği", "ind_stoch_k": "Stok K", "ind_stoch_d": "Stok D", "ind_atr": "ATR", "kpi_final_pos": "Önerilen adet", "kpi_risk_amt": "Risk bütçesi ($)", "kpi_cap_used": "Bağlanan sermaye", "kpi_rr": "Kar/zarar oranı", "kpi_stop_d": "Stop tutarı ($)", "kpi_tgt_d": "Hedef tutarı ($)", "kpi_fmt_shares": "{n} adet", "cr_breakeven": "Başabaş kazanma oranı", "cr_pos_risk": "Pozisyon riski %", "cr_fees": "Tahmini komisyon", "cr_cap_risk": "Risk altındaki tutar", "cr_edge": "Beklenen net (örnek %45/%55)", "cwarn_alloc": "Tahsis %{p}, önerilen tek-isim tavanı %{c} üzerinde.", "cwarn_guard": "Ön kontrol: bilanço veya likidite nedeniyle yeni risk önerilmiyor veya ciddi şekilde kısıtlanıyor.", "tp_sig": "Sinyal", "tp_sig_m": "Modelin güncel yön tercihi.", "tp_score": "Skor", "tp_score_m": "Teknik, haber duyarlılığı ve temel özetin birleşimi.", "tp_conf": "Güven", "tp_conf_m": "Skor nötrden uzaklaştıkça güven bandı genişler.", "tp_trend": "Trend", "tp_trend_m": "Hareketli ortalama ve MACD ile trend okuması.", "tp_risk": "Oynaklık", "tp_risk_m": "ATR’ye göre kabaca volatilite sınıfı.", "tp_stop": "Stop", "tp_stop_m": "ATR payı ile türetilen savunma fiyatı.", "tp_take": "Hedef", "tp_take_m": "Risk/ödül çerçevesinde hedef fiyat.", "risk_low": "Düşük", "risk_med": "Orta", "risk_high": "Yüksek", "bt_tr": "Toplam Getiri", "bt_sharpe": "Sharpe", "bt_wr": "Kazanma Oranı", "bt_mdd": "Azami Düşüş", "coach_a_buy": "Genel eğilim alım tarafında. Destek bölgelerinde kademeli giriş ve ATR’ye dayalı stop düşünün.", "coach_a_sell": "Risk iştahı düşük. Pozisyonu küçültün, stopları sıkılaştırın, agresif alımdan kaçının.", "coach_a_hold": "Net tablo yok. Kırılım veya momentum teyidi beklemek mantıklı.", "coach_d_rsi_os": "aşırı satım bölgesi — tepki ihtimali", "coach_d_rsi_ob": "aşırı alım — düzeltme riski", "coach_d_rsi_mid": "nötr momentum", "coach_d_macd_up": "yukarı ivme", "coach_d_macd_dn": "aşağı baskı", "coach_d_macd_flat": "yatay ivme", "coach_d_bb_lo": "alt bant yakını — değer bölgesi", "coach_d_bb_hi": "üst bant yakını — aşırı hareket riski", "coach_d_bb_mid": "orta bant — trend teyidi gerekir", "coach_d_cause": "Volatilite arttıkça stop mesafesi genişler, pozisyon küçülür; düşük volatilitede tersi geçerli olabilir.", "news_untitled": "Başlıksız", "news_src": "Kaynak", "news_open": "Makaleyi aç", "news_none": "Bu sembol için yakın tarihli haber yok.", "ann_none": "Duyuru bulunamadı.", "badge_signal": "Sinyal:", "badge_trend": "Eğilim:", "badge_confidence": "Güven:", "badge_pred_conf": "Öngörü güveni:", "badge_exp_rise": "Yükseliş bekleniyor", "badge_exp_fall": "Düşüş bekleniyor", "badge_exp_side": "Yatay hareket bekleniyor", "trend_mixed": "Yön belirsiz", "trend_bull": "Yükseliş", "trend_bear": "Düşüş", "fc_rise": "Yükseliş eğilimi", "fc_fall": "Düşüş eğilimi", "fc_side": "Yatay", "fc_horizon": "Vade", "fc_direction": "Yön", "fc_confidence": "Güven", "fc_move": "Beklenen hareket %", "fc_dir_up": "Yukarı", "fc_dir_down": "Aşağı", "fc_dir_unk": "Belirsiz", "sig_buy": "ALIŞ", "sig_sell": "SATIŞ", "sig_hold": "BEKLE", "tm_rsi_good": "Alım için lehte", "tm_rsi_bad": "Alım için riskli", "tm_rsi_neu": "Nötr", "tm_rsi_m1": "Aşırı satım — kısa vadeli toparlanma ihtimali.", "tm_rsi_m2": "Aşırı alım — düzeltme veya kar satışı riski.", "tm_rsi_m3": "Belirgin bir momentum üstünlüğü yok.", "tm_macd_bull": "Yükseliş ivmesi", "tm_macd_bear": "Düşüş ivmesi", "tm_macd_flat": "Yatay", "tm_macd_m1": "Yukarı hareketle uyumlu.", "tm_macd_m2": "Aşağı hareketle uyumlu.", "tm_macd_m3": "Dönüş veya bekleme bölgesi.", "tm_bb_val": "Değer bölgesi", "tm_bb_ext": "Aşırı uzama", "tm_bb_bal": "Dengeli", "tm_bb_m1": "Alt bant yakını — ortalamaya dönüş beklentisi artabilir.", "tm_bb_m2": "Üst bantta gerilme — geri çekilme ihtimali.", "tm_bb_m3": "Orta bant — trend teyidi şart.", "tm_atr_lo": "Düşük vol", "tm_atr_hi": "Yüksek vol", "tm_atr_md": "Orta vol", "tm_atr_m1": "Düşük volatilitede stop sıkılaştırılabilir.", "tm_atr_m2": "Yüksek volatilitede stop genişler, pozisyon küçülür.", "tm_atr_m3": "Standart pozisyon yönetimi.", "tm_macd_name": "MACD histogramı", "tm_bb_name": "Bollinger’daki konum", "tm_atr_name": "ATR / fiyat", "cm_pe_att": "Cazip çarpan", "cm_pe_exp": "Zorlayıcı çarpan", "cm_pe_fair": "Dengeli çarpan", "cm_pe_m1": "Çarpan uzun vadede alım lehine görünebilir.", "cm_pe_m2": "Büyüme beklentisi fiyata fazla işlenmiş olabilir.", "cm_pe_m3": "Çarpan makul; büyüme ve kârlılıkla doğrulayın.", "cm_de_ok": "Sağlam bilanço", "cm_de_risk": "Yüksek kaldıraç", "cm_de_man": "Yönetilebilir borç", "cm_de_m1": "Bilanço stres çekişine daha dayanıklı.", "cm_de_m2": "Borç yükü düşüşleri derinleştirebilir.", "cm_de_m3": "Borç seviyesi izlenebilir; nakit ve faiz önemli.", "cm_pm_str": "Güçlü marj", "cm_pm_weak": "Zayıf marj", "cm_pm_avg": "Orta marj", "cm_pm_m1": "Kârlılık kalitesi için olumlu işaret.", "cm_pm_m2": "Dar marj, kârı kırılgan kılar.", "cm_pm_m3": "Marj orta seviyede.", "cm_pe_name": "F/K", "cm_de_name": "Borç/Özsermaye", "cm_pm_name": "Kâr Marjı", "guard_pre": "İşlem öncesi kontroller:", "guard_clear": "UYGUN — bilanço penceresi ve likidite eşiği sorunsuz. Sonraki bilanço: {d}{days}. 20 günlük ort. $ hacim: {vol}.", "guard_unknown": "bilinmiyor", "guard_issues": "Bilgilendirme amaçlıdır; kurum içi kurallarınıza uyun.", "guard_verdict": "İşlem öncesi kontroller:", "chart_no_data": "Bu pencerede veri bulunamadı.", "chart_meta_nodata": "Veri yok", "chart_meta_minmax": "Min {lo} / Maks {hi}", "chart_meta_left": "{t} | {p}/{i} | bar: {n}", "impact_high": "Yüksek", "impact_medium": "Orta", "impact_low": "Düşük"}}
+    let currentLang = "en";
+    let lastReadinessApiLabel = null;
+    const LS_FEAT_STRESS = "qs_feat_stress";
+    const LS_LANG = "qs_lang";
+    const LS_EXCHANGE = "qs_exchange";
+    const LS_CURRENCY = "qs_currency";
+    const LS_INVEST_PREFIX = "qs_invest_notes_v1_";
+    let lastAnalysis = null;
+    let lastHistory = null;
+    let lastTickerLoaded = "AAPL";
+    let lastPlannedShares = 0;
+    let lastQuoteFx = null;
+
+    /** Resolve /quote same as /ui when app is mounted under a path prefix (e.g. /quant/ui → /quant/quote). */
+    function apiPath(path) {
+      const pathname = window.location.pathname || "";
+      const m = pathname.match(/^(.*)\/ui\/?$/);
+      const base = m ? m[1] : "";
+      const p = path.startsWith("/") ? path : "/" + path;
+      return base + p;
+    }
+
+    function resolvedTickerForApi() {
+      const raw = $("ticker").value.trim().toUpperCase();
+      const ex = $("exchangeSelect").value;
+      if (ex === "bist") {
+        if (raw.endsWith(".IS")) return raw;
+        if (raw.includes(".")) return raw;
+        return raw + ".IS";
+      }
+      return raw;
+    }
+
+    function quoteSessionKey() {
+      return $("ticker").value.trim().toUpperCase() + "\0" + $("exchangeSelect").value;
+    }
+
+    function getUsdTryForDisplay() {
+      const q = Number(lastQuoteFx && lastQuoteFx.usd_try);
+      if (q > 0) return q;
+      const a = Number(lastAnalysis && lastAnalysis.usd_try);
+      return a > 0 ? a : null;
+    }
+
+    function getInstrumentCurrency() {
+      return String((lastAnalysis && lastAnalysis.instrument_currency) || (lastQuoteFx && lastQuoteFx.instrument_currency) || "USD").toUpperCase();
+    }
+
+    function nativeToDisplayAmount(x, invCcy, usdTry) {
+      if (x == null || !Number.isFinite(Number(x))) return NaN;
+      const v = Number(x);
+      invCcy = (invCcy || "USD").toUpperCase();
+      const want = ($("currencySelect") && $("currencySelect").value) || "usd";
+      const rate = usdTry != null ? Number(usdTry) : getUsdTryForDisplay();
+      if (!rate || rate <= 0) return v;
+      if (want === "try") {
+        if (invCcy === "TRY") return v;
+        return v * rate;
+      }
+      if (want === "usd") {
+        if (invCcy === "TRY") return v / rate;
+        return v;
+      }
+      return v;
+    }
+
+    function displayMoneySymbol() {
+      return ($("currencySelect") && $("currencySelect").value) === "try" ? "₺" : "$";
+    }
+
+    function formatDisplayPrice(v, decimals) {
+      const n = nativeToDisplayAmount(v, getInstrumentCurrency(), getUsdTryForDisplay());
+      if (!Number.isFinite(n)) return "—";
+      const d = decimals != null ? decimals : (($("currencySelect") && $("currencySelect").value) === "try" ? 4 : 6);
+      return displayMoneySymbol() + n.toFixed(d);
+    }
+
+    function formatNativeInstrumentPrice(v, decimals) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return "—";
+      const inv = getInstrumentCurrency();
+      const sym = inv === "TRY" ? "₺" : "$";
+      const d = decimals != null ? decimals : (inv === "TRY" ? 4 : 6);
+      return sym + n.toFixed(d);
+    }
+
+    /** BIST: liquid names. US: large-cap for one-click trials. */
+    const QUICK_TICKERS_BIST = ["THYAO", "GARAN", "AKBNK", "ASELS", "BIMAS"];
+    /** Shortcuts under Analyze: always five liquid US names. */
+    const QUICK_TICKERS_US = ["AAPL", "NVDA", "MSFT", "GOOGL", "AMZN"];
+    const KNOWN_BIST_TICKERS = new Set([
+      ...QUICK_TICKERS_BIST,
+      "FROTO", "KCHOL", "TUPRS", "SAHOL", "EREGL", "AKSEN", "PETKM", "TOASO", "ARCLK", "SISE",
+      "TCELL", "YKBNK", "HALKB", "ISCTR", "VAKBN", "ENJSA", "DOHOL", "SASA", "KRDMD", "PGSUS", "ALARK",
+    ]);
+
+    function inferListingFromTickerInput(raw) {
+      const s = (raw || "").trim().toUpperCase();
+      if (!s) return { exchange: "us", currency: "usd" };
+      if (s.endsWith(".IS")) return { exchange: "bist", currency: "try" };
+      const base = s.split(".")[0];
+      if (KNOWN_BIST_TICKERS.has(base)) return { exchange: "bist", currency: "try" };
+      return { exchange: "us", currency: "usd" };
+    }
+
+    function applyInferredListingImmediate() {
+      const raw = $("ticker").value.trim();
+      const inf = inferListingFromTickerInput(raw);
+      let changed = false;
+      if ($("exchangeSelect").value !== inf.exchange) {
+        $("exchangeSelect").value = inf.exchange;
+        changed = true;
+      }
+      if ($("currencySelect").value !== inf.currency) {
+        $("currencySelect").value = inf.currency;
+        changed = true;
+      }
+      if (changed) {
+        localStorage.setItem(LS_EXCHANGE, inf.exchange);
+        localStorage.setItem(LS_CURRENCY, inf.currency);
+        refreshAccountSizeLabel();
+        lastPollPrice = null;
+        quotePollSymbol = "";
+      }
+      renderQuickTickers();
+      fetchLiveQuote();
+    }
+
+    function renderQuickTickers() {
+      const wrap = $("quickTickers");
+      if (!wrap) return;
+      const syms = QUICK_TICKERS_US;
+      wrap.innerHTML = syms.map((s) => `<button type="button" data-ticker="${s}">${s}</button>`).join("");
+      wrap.querySelectorAll("button").forEach((btn) => {
+        btn.onclick = () => {
+          $("ticker").value = btn.dataset.ticker;
+          applyInferredListingImmediate();
+          loadInvestNotesForTicker();
+          scheduleAutoAnalyze();
+        };
+      });
+    }
+
+    function refreshAccountSizeLabel() {
+      const el = $("accountSizeLabel");
+      if (!el) return;
+      const base = t("lbl_account_size");
+      const hint = ($("currencySelect") && $("currencySelect").value) === "try" ? t("lbl_account_try_hint") : t("lbl_account_usd_hint");
+      el.textContent = base + " — " + hint;
+    }
+
+    function onDisplayCurrencyOrExchangeChange() {
+      localStorage.setItem(LS_EXCHANGE, $("exchangeSelect").value);
+      localStorage.setItem(LS_CURRENCY, $("currencySelect").value);
+      lastPollPrice = null;
+      quotePollSymbol = "";
+      refreshAccountSizeLabel();
+      fetchLiveQuote();
+      if (lastAnalysis) renderAnalysis(lastAnalysis);
+      if (lastHistory) renderChart(lastHistory);
+    }
+
+    function t(key) {
+      const pack = STR[currentLang] || {};
+      return pack[key] !== undefined ? pack[key] : (STR.en[key] !== undefined ? STR.en[key] : key);
+    }
+    function applyStaticI18n() {
+      document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
+      document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder"))); });
+      document.querySelectorAll("option[data-i18n-opt]").forEach((o) => { o.textContent = t(o.getAttribute("data-i18n-opt")); });
+      document.title = t("doc_title");
+      document.documentElement.lang = currentLang === "tr" ? "tr" : "en";
+      refreshAccountSizeLabel();
+    }
+    function paintReadinessTierTbody() {
+      const tiers = [
+        { key: "DEPLOYABLE", rank: 1, cls: "deployable", band: "78–100", mean: "tier_DEPLOYABLE_mean", use: "tier_DEPLOYABLE_use", badge: "tier_badge_DEPLOYABLE" },
+        { key: "CAUTIOUS", rank: 2, cls: "cautious", band: "58–77", mean: "tier_CAUTIOUS_mean", use: "tier_CAUTIOUS_use", badge: "tier_badge_CAUTIOUS" },
+        { key: "LIMITED", rank: 3, cls: "limited", band: "38–57", mean: "tier_LIMITED_mean", use: "tier_LIMITED_use", badge: "tier_badge_LIMITED" },
+        { key: "NOT_READY", rank: 4, cls: "not_ready", band: "0–37", mean: "tier_NOT_READY_mean", use: "tier_NOT_READY_use", badge: "tier_badge_NOT_READY" },
+      ];
+      const tb = $("readinessTierTbody");
+      if (!tb) return;
+      tb.innerHTML = tiers.map((s) => `<tr data-readiness-tier="${s.key}"><td class="tier-rank">${s.rank}</td><td><span class="readiness-badge ${s.cls}">${t(s.badge)}</span></td><td>${s.band}</td><td>${t(s.mean)}</td><td>${t(s.use)}</td></tr>`).join("");
+      if (lastReadinessApiLabel) setReadinessTierHighlight(lastReadinessApiLabel);
+    }
+    function setLang(code) {
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      currentLang = code === "tr" ? "tr" : "en";
+      localStorage.setItem(LS_LANG, currentLang);
+      $("langSelect").value = currentLang;
+      applyStaticI18n();
+      paintReadinessTierTbody();
+      if (lastReadinessApiLabel) setReadinessTierHighlight(lastReadinessApiLabel);
+      loadInvestNotesForTicker();
+      if (lastAnalysis) renderAnalysis(lastAnalysis);
+      if (lastHistory) renderChart(lastHistory);
+      restoreScroll(sx, sy);
+    }
+    function investNotesKey(tick) { return LS_INVEST_PREFIX + (tick || "").toUpperCase(); }
+    function loadInvestNotesForTicker() {
+      const tick = $("ticker").value.trim().toUpperCase();
+      $("investNotesTextarea").value = localStorage.getItem(investNotesKey(tick)) || "";
+      $("investNotesStatus").textContent = "";
+    }
+    function buildStressFromClose(close) {
+      const cr = Number(close);
+      if (!cr || !Number.isFinite(cr) || cr <= 0) return null;
+      const shocks = [-15, -10, -5, -2, 0, 2, 5, 10, 15];
+      const rows = shocks.map((s) => {
+        const pct = Number(s);
+        const px = cr * (1 + pct / 100);
+        return { shock_pct: pct, price: Math.round(px * 10000) / 10000 };
+      });
+      return { reference_price: Math.round(cr * 10000) / 10000, rows, disclaimer: t("stress_disclaimer") };
+    }
+    function getStressPayload(data) {
+      const sc = data?.stress_scenarios;
+      if (sc && Array.isArray(sc.rows) && sc.rows.length > 0) return sc;
+      return buildStressFromClose(data?.indicator_values?.close);
+    }
+    function dispSignal(s) {
+      const x = s || "HOLD";
+      const k = x === "BUY" ? "sig_buy" : (x === "SELL" ? "sig_sell" : "sig_hold");
+      return t(k);
+    }
+    function fmtTpl(str, map) {
+      let s = str;
+      Object.keys(map).forEach((k) => {
+        const v = map[k];
+        s = s.split("{" + k + "}").join(v == null ? "" : String(v));
+      });
+      return s;
+    }
+    function linesToPipe(text) { return text.split("\n").map((x) => x.trim()).filter(Boolean).join("|"); }
+    function num(v, d = 4) { return typeof v === "number" ? v.toFixed(d) : "-"; }
+    function compactMoney(v) {
+      if (!v || typeof v !== "number") return "-";
+      if (v >= 1e12) return `$${(v / 1e12).toFixed(2)}T`;
+      if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+      if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
+      return `$${v.toLocaleString()}`;
+    }
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+    function setKpis(id, items) { $(id).innerHTML = items.map((x) => `<div class="kpi"><div class="k">${t(x.kk)}</div><div class="v">${x.v}</div></div>`).join(""); }
+
+    const TOOLKIT_MAIN_KPIS = ["kpi_final_pos", "kpi_risk_amt", "kpi_cap_used", "kpi_rr", "kpi_stop_d", "kpi_tgt_d"];
+    const TOOLKIT_CRITICAL_KPIS = ["cr_breakeven", "cr_pos_risk", "cr_fees", "cr_cap_risk", "cr_edge"];
+    function ensureToolkitKpiGrid(containerId, keys) {
+      const root = $(containerId);
+      if (!root || root.children.length === keys.length) return;
+      root.innerHTML = keys.map((kk) => `<div class="kpi" data-kk="${kk}"><div class="k"></div><div class="v"></div></div>`).join("");
+    }
+    function refreshToolkitKpiLabels() {
+      TOOLKIT_MAIN_KPIS.forEach((kk) => {
+        const n = document.querySelector(`#traderToolkitKpis [data-kk="${kk}"] .k`);
+        if (n) n.textContent = t(kk);
+      });
+      TOOLKIT_CRITICAL_KPIS.forEach((kk) => {
+        const n = document.querySelector(`#criticalControls [data-kk="${kk}"] .k`);
+        if (n) n.textContent = t(kk);
+      });
+    }
+    function setToolkitKpiCell(gridId, kk, valueText) {
+      const n = document.querySelector(`#${gridId} [data-kk="${kk}"] .v`);
+      if (n) n.textContent = valueText;
+    }
+    let quotePollTimer = null;
+    let lastPollPrice = null;
+    let quotePollSymbol = "";
+    function clearQuoteDisplay() {
+      const el = $("currentPriceDisplay");
+      if (!el) return;
+      el.textContent = "—";
+      el.classList.remove("quote-up", "quote-down", "quote-flat");
+      el.classList.add("quote-flat");
+    }
+    function quoteEpsilon(p) {
+      return Math.max(1e-8, Math.abs(Number(p) || 0) * 1e-10);
+    }
+    /** Fills j.usd_try from /fx/usdtry when the quote payload has no rate (TRY display needs it). */
+    async function ensureUsdTryOnQuote(j) {
+      if (!j) return null;
+      let rate = Number(j.usd_try);
+      if (rate > 0) return rate;
+      try {
+        const fr = await fetch(apiPath("/fx/usdtry"));
+        if (!fr.ok) return null;
+        const fj = await fr.json().catch(() => ({}));
+        rate = Number(fj && fj.usd_try);
+        if (rate > 0) {
+          j.usd_try = rate;
+          return rate;
+        }
+      } catch (_) {}
+      return null;
+    }
+    function paintQuotePrice(priceNative, prevCloseNative, sessionChangeNative, invCcy, usdTry) {
+      const el = $("currentPriceDisplay");
+      if (!el) return;
+      if (!Number.isFinite(priceNative) || priceNative <= 0) {
+        clearQuoteDisplay();
+        return;
+      }
+      const ic = (invCcy || getInstrumentCurrency()).toUpperCase();
+      const rate = usdTry != null ? Number(usdTry) : getUsdTryForDisplay();
+      const dp = nativeToDisplayAmount(priceNative, ic, rate);
+      const dPrev = nativeToDisplayAmount(prevCloseNative, ic, rate);
+      if (!Number.isFinite(dp)) {
+        clearQuoteDisplay();
+        return;
+      }
+      const eps = quoteEpsilon(dp);
+      let dir = "flat";
+      if (lastPollPrice != null && Number.isFinite(lastPollPrice)) {
+        const d = dp - lastPollPrice;
+        if (d > eps) dir = "up";
+        else if (d < -eps) dir = "down";
+      }
+      if (dir === "flat" && Number.isFinite(dPrev) && dPrev > 0) {
+        const d = dp - dPrev;
+        if (d > eps) dir = "up";
+        else if (d < -eps) dir = "down";
+      }
+      if (dir === "flat" && Number.isFinite(sessionChangeNative) && Math.abs(sessionChangeNative) > quoteEpsilon(priceNative)) {
+        dir = sessionChangeNative > 0 ? "up" : "down";
+      }
+      lastPollPrice = dp;
+      el.classList.remove("quote-up", "quote-down", "quote-flat");
+      el.classList.add("quote-" + dir);
+      const dec = ($("currencySelect") && $("currencySelect").value) === "try" ? 4 : 6;
+      el.textContent = displayMoneySymbol() + dp.toFixed(dec);
+    }
+    async function fetchLiveQuote() {
+      const tick = $("ticker").value.trim().toUpperCase();
+      if (!tick) {
+        clearQuoteDisplay();
+        return;
+      }
+      const sess = quoteSessionKey();
+      if (sess !== quotePollSymbol) {
+        lastPollPrice = null;
+        quotePollSymbol = sess;
+      }
+      const exchange = $("exchangeSelect").value;
+      let apiOk = false;
+      try {
+        const url = `${apiPath("/quote")}?${new URLSearchParams({ ticker: tick, exchange })}`;
+        const r = await fetch(url);
+        const j = await r.json().catch(() => ({}));
+        const p = Number(j && j.price);
+        if (r.ok && Number.isFinite(p) && p > 0) {
+          await ensureUsdTryOnQuote(j);
+          lastQuoteFx = { instrument_currency: j.instrument_currency, usd_try: j.usd_try };
+          paintQuotePrice(p, Number(j.previous_close), Number(j.change), j.instrument_currency, j.usd_try);
+          apiOk = true;
+        }
+      } catch (_) {}
+      if (!apiOk) {
+        const iv = lastAnalysis && lastAnalysis.indicator_values;
+        const sym = String(lastAnalysis && lastAnalysis.ticker || "").toUpperCase();
+        const c = iv && Number(iv.close);
+        if (iv && sym === resolvedTickerForApi() && Number.isFinite(c) && c > 0) {
+          const stub = {
+            instrument_currency: lastAnalysis.instrument_currency,
+            usd_try: lastAnalysis.usd_try,
+          };
+          await ensureUsdTryOnQuote(stub);
+          paintQuotePrice(c, c, 0, stub.instrument_currency, stub.usd_try);
+        } else {
+          clearQuoteDisplay();
+        }
+      }
+    }
+    function startQuotePoll() {
+      if (quotePollTimer) return;
+      fetchLiveQuote();
+      quotePollTimer = setInterval(() => {
+        if (!document.hidden) fetchLiveQuote();
+      }, 1000);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) fetchLiveQuote();
+    });
+    function restoreScroll(sx, sy) {
+      const y = Math.max(0, sy);
+      const x = Math.max(0, sx);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.scrollTo(x, y));
+      });
+    }
+
+    function setSignalBadge(signal) {
+      const s = signal || "HOLD";
+      $("signalBadge").className = `pill ${s}`;
+      $("signalBadge").textContent = dispSignal(s);
+    }
+
+    function fmtIndicatorCell(kk, v) {
+      if (typeof v !== "number") return v;
+      const priceKeys = new Set(["ind_close", "ind_sma_s", "ind_sma_l", "ind_ema_s", "ind_ema_l", "ind_atr"]);
+      if (priceKeys.has(kk)) {
+        const inv = getInstrumentCurrency();
+        const rate = getUsdTryForDisplay();
+        const dv = nativeToDisplayAmount(v, inv, rate);
+        return Number.isFinite(dv) ? num(dv, 4) : num(v, 4);
+      }
+      return num(v);
+    }
+    function renderIndicators(iv) {
+      const entries = [
+        ["ind_close", iv?.close], ["ind_rsi", iv?.rsi], ["ind_macd_line", iv?.macd_line], ["ind_macd_signal", iv?.macd_signal],
+        ["ind_macd_hist", iv?.macd_histogram], ["ind_sma_s", iv?.sma_short], ["ind_sma_l", iv?.sma_long],
+        ["ind_ema_s", iv?.ema_short], ["ind_ema_l", iv?.ema_long], ["ind_bb_pct", iv?.bb_pct], ["ind_bb_w", iv?.bb_width],
+        ["ind_stoch_k", iv?.stoch_k], ["ind_stoch_d", iv?.stoch_d], ["ind_atr", iv?.atr]
+      ];
+      const rows = entries.filter(([, v]) => v !== undefined && v !== null).map(([kk, v]) => `<tr><td>${t(kk)}</td><td>${typeof v === "number" ? fmtIndicatorCell(kk, v) : v}</td></tr>`).join("");
+      $("indicatorsTable").querySelector("tbody").innerHTML = rows || `<tr><td colspan='2'>${t("no_data")}</td></tr>`;
+    }
+
+    function renderComponents(cs) {
+      const rows = Object.entries(cs || {}).map(([k, v]) => {
+        const pct = Math.min(100, Math.abs(v) * 100);
+        const color = v > 0 ? "#16a34a" : (v < 0 ? "#dc2626" : "#6b7280");
+        return `<tr><td>${k}</td><td>${num(v)}</td><td><div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${color};"></div></div></td></tr>`;
+      }).join("");
+      $("componentsTable").querySelector("tbody").innerHTML = rows || `<tr><td colspan='3'>${t("no_data")}</td></tr>`;
+    }
+
+    function renderNotes(notes) {
+      $("notes").innerHTML = (notes && notes.length) ? notes.map((n) => `<li>${n}</li>`).join("") : `<li>${t("no_notes")}</li>`;
+    }
+
+    function renderCompany(info) {
+      setKpis("companyKpis", [
+        { kk: "kpi_long_name", v: info?.longName || info?.shortName || "-" },
+        { kk: "kpi_sector", v: info?.sector || "-" },
+        { kk: "kpi_mcap", v: compactMoney(info?.marketCap) },
+        { kk: "kpi_pe", v: info?.trailingPE ? Number(info.trailingPE).toFixed(2) : "-" }
+      ]);
+    }
+
+    function renderFundamental(f) {
+      const m = (f || {}).metrics || {};
+      const rows = [
+        ["fund_score", f?.score], ["fund_label", f?.label], ["fund_trailing_pe", m.trailingPE], ["fund_pb", m.priceToBook],
+        ["fund_pm", m.profitMargins], ["fund_de", m.debtToEquity], ["fund_roe", m.returnOnEquity]
+      ].map(([kk, v]) => `<tr><td>${t(kk)}</td><td>${v ?? "-"}</td></tr>`).join("");
+      $("fundamentalTable").querySelector("tbody").innerHTML = rows || `<tr><td colspan='2'>${t("no_data")}</td></tr>`;
+      $("fundamentalNotes").innerHTML = (f?.notes || []).map((n) => `<li>${n}</li>`).join("") || "<li>-</li>";
+    }
+
+    function renderMtf(mtf) {
+      const rows = (mtf && mtf.rows) || [];
+      $("mtfTable").querySelector("tbody").innerHTML = rows.map((r) => {
+        const cls = r.signal === "BUY" ? "BUY" : (r.signal === "SELL" ? "SELL" : "HOLD");
+        return `<tr><td>${r.frame}</td><td>${r.period}/${r.interval}</td><td><span class="mini-signal ${cls}">${dispSignal(r.signal || "HOLD")}</span></td><td>${Number(r.score || 0).toFixed(4)}</td></tr>`;
+      }).join("") || `<tr><td colspan='4'>${t("no_data")}</td></tr>`;
+    }
+
+    function renderCoach(data) {
+      const score = Number(data?.score || 0);
+      const signal = data?.signal || "HOLD";
+      const buy = Math.round(clamp((score + 1) * 50, 0, 100));
+      const sell = Math.round(clamp((1 - score) * 50, 0, 100));
+      const hold = Math.round(100 - Math.abs(score) * 100);
+      $("coachBuy").style.width = `${buy}%`;
+      $("coachSell").style.width = `${sell}%`;
+      $("coachHold").style.width = `${hold}%`;
+      $("coachBuyPct").textContent = `${buy}%`;
+      $("coachSellPct").textContent = `${sell}%`;
+      $("coachHoldPct").textContent = `${hold}%`;
+      const periodText = $("period").options[$("period").selectedIndex].textContent;
+      const action = signal === "BUY" ? t("coach_a_buy") : signal === "SELL" ? t("coach_a_sell") : t("coach_a_hold");
+      $("coachText").textContent = `${$("ticker").value.toUpperCase()} | ${periodText}: ${action}`;
+      const iv = data?.indicator_values || {};
+      const drivers = [];
+      const rsi = Number(iv.rsi || 50);
+      const macdH = Number(iv.macd_histogram || 0);
+      const bb = Number(iv.bb_pct || 0.5);
+      drivers.push(`RSI (${rsi.toFixed(1)}): ${rsi < 35 ? t("coach_d_rsi_os") : rsi > 65 ? t("coach_d_rsi_ob") : t("coach_d_rsi_mid")}.`);
+      drivers.push(`${t("tm_macd_name")} (${macdH.toFixed(3)}): ${macdH > 0 ? t("coach_d_macd_up") : macdH < 0 ? t("coach_d_macd_dn") : t("coach_d_macd_flat")}.`);
+      drivers.push(`${t("tm_bb_name")} (${bb.toFixed(2)}): ${bb < 0.2 ? t("coach_d_bb_lo") : bb > 0.8 ? t("coach_d_bb_hi") : t("coach_d_bb_mid")}.`);
+      drivers.push(t("coach_d_cause"));
+      $("coachDrivers").innerHTML = drivers.map((x) => `<li>${x}</li>`).join("");
+    }
+
+    function renderNews(payload) {
+      const items = payload?.items || [];
+      $("newsList").innerHTML = items.length ? items.map((n) => `
+        <div class="action-note">
+          <div style="font-weight:700; margin-bottom:4px;">${n.title || t("news_untitled")}</div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:4px;">${t("news_src")}: ${n.source || "—"}</div>
+          <a href="${n.url || "#"}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">${t("news_open")}</a>
+        </div>
+      `).join("") : `<div class="action-note">${t("news_none")}</div>`;
+    }
+
+    function renderAnnouncements(payload) {
+      const items = payload?.items || [];
+      $("announcementsList").innerHTML = items.length ? items.map((a) => {
+        const cls = a.impact === "high" ? "bad" : "neutralb";
+        const im = (a.impact || "medium").toLowerCase();
+        const imk = im === "high" ? "impact_high" : (im === "low" ? "impact_low" : "impact_medium");
+        return `<div class="action-note"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${a.title || "-"}</strong><span class="meaning-badge ${cls}">${t(imk)}</span></div><div style="font-size:11px;color:#64748b;">${t("news_src")}: ${a.source || "-"}</div></div>`;
+      }).join("") : `<div class="action-note">${t("ann_none")}</div>`;
+    }
+
+    function setReadinessTierHighlight(label) {
+      document.querySelectorAll("#readinessTierTable tbody tr[data-readiness-tier]").forEach((tr) => {
+        tr.classList.toggle("readiness-tier-active", Boolean(label) && tr.getAttribute("data-readiness-tier") === label);
+      });
+    }
+
+    function renderReadiness(d) {
+      if (!d || d.readiness_score == null) return;
+      $("readinessScore").textContent = String(d.readiness_score);
+      const lab = d.readiness_label || "—";
+      const map = { DEPLOYABLE: "deployable", CAUTIOUS: "cautious", LIMITED: "limited", NOT_READY: "not_ready" };
+      const cls = map[lab] || "limited";
+      const labelEl = $("readinessLabel");
+      labelEl.textContent = map[lab] ? t("tier_badge_" + lab) : lab.replace(/_/g, " ");
+      labelEl.className = "readiness-badge " + cls;
+      lastReadinessApiLabel = map[lab] ? lab : null;
+      setReadinessTierHighlight(lastReadinessApiLabel);
+      const bp = d.breakdown_points || {};
+      const wf = Number(bp.walk_forward || 0);
+      const cal = Number(bp.calibration_drift || 0);
+      const corr = Number(bp.correlation || 0);
+      $("readinessBarWf").style.width = `${Math.min(100, (wf / 40) * 100)}%`;
+      $("readinessBarCal").style.width = `${Math.min(100, (cal / 35) * 100)}%`;
+      $("readinessBarCorr").style.width = `${Math.min(100, (corr / 25) * 100)}%`;
+      $("readinessPtsWf").textContent = `${wf}/40`;
+      $("readinessPtsCal").textContent = `${cal}/35`;
+      $("readinessPtsCorr").textContent = `${corr}/25`;
+      const notes = d.notes || [];
+      $("readinessNotes").innerHTML = notes.length ? notes.map((n) => `<li>${n}</li>`).join("") : `<li>${t("no_extra_notes")}</li>`;
+    }
+
+    let readinessTimer = null;
+    async function refreshReadiness() {
+      const ticker = $("ticker").value.trim().toUpperCase();
+      const exchange = $("exchangeSelect").value;
+      const peers = $("readinessPeers").value.trim();
+      const q = new URLSearchParams({ ticker, exchange });
+      if (peers) q.set("peers", peers);
+      $("readinessScore").textContent = "…";
+      $("readinessLabel").textContent = t("readiness_loading");
+      $("readinessLabel").className = "readiness-badge cautious";
+      setReadinessTierHighlight(null);
+      try {
+        const r = await fetch(apiPath(`/readiness?${q}`));
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Readiness failed");
+        renderReadiness(d);
+      } catch (e) {
+        setReadinessTierHighlight(null);
+        $("readinessScore").textContent = "—";
+        $("readinessLabel").textContent = t("readiness_unavailable");
+        $("readinessLabel").className = "readiness-badge not_ready";
+        $("readinessNotes").innerHTML = `<li>${String(e)}</li>`;
+        ["readinessBarWf", "readinessBarCal", "readinessBarCorr"].forEach((id) => { $(id).style.width = "0%"; });
+        $("readinessPtsWf").textContent = "0/40";
+        $("readinessPtsCal").textContent = "0/35";
+        $("readinessPtsCorr").textContent = "0/25";
+      }
+    }
+
+    function scheduleReadinessOnly() {
+      if (readinessTimer) clearTimeout(readinessTimer);
+      readinessTimer = setTimeout(() => {
+        if ($("ticker").value.trim()) refreshReadiness();
+      }, 600);
+    }
+
+    function renderChartBadges(data, trend) {
+      const signal = data?.signal || "HOLD";
+      const conf = data?.confidence || "-";
+      const score = Number(data?.score || 0);
+      const pred = data?.prediction || {};
+      let moveKey = "badge_exp_side";
+      let moveCls = "HOLD";
+      if (pred.direction === "UP") { moveKey = "badge_exp_rise"; moveCls = "BUY"; }
+      else if (pred.direction === "DOWN") { moveKey = "badge_exp_fall"; moveCls = "SELL"; }
+      else if (score > 0.08) { moveKey = "badge_exp_rise"; moveCls = "BUY"; }
+      else if (score < -0.08) { moveKey = "badge_exp_fall"; moveCls = "SELL"; }
+      const predConf = pred.confidence != null ? `${Math.round(Number(pred.confidence) * 100)}%` : "-";
+      const mixedTrend = trend === "NEUTRAL";
+      const trendLabel = mixedTrend ? t("trend_mixed") : (trend === "BULL" ? t("trend_bull") : (trend === "BEAR" ? t("trend_bear") : trend));
+      const trendCls = mixedTrend ? "HOLD" : (trend === "BULL" ? "BUY" : (trend === "BEAR" ? "SELL" : "HOLD"));
+      const items = [
+        { text: `${t("badge_signal")} ${dispSignal(signal)}`, cls: signal },
+        { text: `${t("badge_trend")} ${trendLabel}`, cls: trendCls },
+        { text: t(moveKey), cls: moveCls },
+        { text: `${t("badge_confidence")} ${conf}`, cls: "HOLD" },
+        { text: `${t("badge_pred_conf")} ${predConf}`, cls: "HOLD" },
+      ];
+      $("chartBadges").innerHTML = items.map((x) => `<span class="chart-pill ${x.cls}">${x.text}</span>`).join("");
+    }
+
+    function renderForecast(data) {
+      const p = data?.prediction || {};
+      const dir = p.direction || "UNKNOWN";
+      const confPct = p.confidence != null ? `${Math.round(Number(p.confidence) * 100)}%` : "-";
+      const move = p.expected_move_pct != null ? `${Number(p.expected_move_pct).toFixed(2)}%` : "-";
+      const cls = dir === "UP" ? "good" : (dir === "DOWN" ? "bad" : "neutralb");
+      $("forecastDirection").className = `meaning-badge ${cls}`;
+      $("forecastDirection").textContent = dir === "UP" ? t("fc_rise") : (dir === "DOWN" ? t("fc_fall") : t("fc_side"));
+      const dirShow = dir === "UP" ? t("fc_dir_up") : (dir === "DOWN" ? t("fc_dir_down") : t("fc_dir_unk"));
+      const items = [
+        { kk: "fc_horizon", v: p.horizon || "-" },
+        { kk: "fc_direction", v: dirShow },
+        { kk: "fc_confidence", v: confPct },
+        { kk: "fc_move", v: move },
+      ];
+      $("forecastGrid").innerHTML = items.map((x) => `<div class="kpi"><div class="k">${t(x.kk)}</div><div class="v">${x.v}</div></div>`).join("");
+    }
+
+    function renderTechnicalMeaning(iv) {
+      const rows = [];
+      const rsi = Number(iv?.rsi);
+      if (!Number.isNaN(rsi)) {
+        const status = rsi < 35 ? [t("tm_rsi_good"), "good"] : rsi > 65 ? [t("tm_rsi_bad"), "bad"] : [t("tm_rsi_neu"), "neutralb"];
+        const mean = rsi < 35 ? t("tm_rsi_m1") : rsi > 65 ? t("tm_rsi_m2") : t("tm_rsi_m3");
+        rows.push([t("ind_rsi"), `<span class="meaning-badge ${status[1]}">${status[0]}</span>`, mean]);
+      }
+      const macd = Number(iv?.macd_histogram);
+      if (!Number.isNaN(macd)) {
+        const status = macd > 0 ? [t("tm_macd_bull"), "good"] : macd < 0 ? [t("tm_macd_bear"), "bad"] : [t("tm_macd_flat"), "neutralb"];
+        const mean = macd > 0 ? t("tm_macd_m1") : macd < 0 ? t("tm_macd_m2") : t("tm_macd_m3");
+        rows.push([t("tm_macd_name"), `<span class="meaning-badge ${status[1]}">${status[0]}</span>`, mean]);
+      }
+      const bb = Number(iv?.bb_pct);
+      if (!Number.isNaN(bb)) {
+        const status = bb < 0.2 ? [t("tm_bb_val"), "good"] : bb > 0.8 ? [t("tm_bb_ext"), "bad"] : [t("tm_bb_bal"), "neutralb"];
+        const mean = bb < 0.2 ? t("tm_bb_m1") : bb > 0.8 ? t("tm_bb_m2") : t("tm_bb_m3");
+        rows.push([t("tm_bb_name"), `<span class="meaning-badge ${status[1]}">${status[0]}</span>`, mean]);
+      }
+      const atr = Number(iv?.atr), close = Number(iv?.close);
+      if (!Number.isNaN(atr) && !Number.isNaN(close) && close > 0) {
+        const vol = atr / close;
+        const status = vol < 0.015 ? [t("tm_atr_lo"), "good"] : vol > 0.03 ? [t("tm_atr_hi"), "bad"] : [t("tm_atr_md"), "neutralb"];
+        const mean = vol < 0.015 ? t("tm_atr_m1") : vol > 0.03 ? t("tm_atr_m2") : t("tm_atr_m3");
+        rows.push([t("tm_atr_name"), `<span class="meaning-badge ${status[1]}">${status[0]}</span>`, mean]);
+      }
+      $("technicalMeaningTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") : `<tr><td colspan='3'>${t("no_data")}</td></tr>`;
+    }
+
+    function renderCompanyMeaning(info, fundamental) {
+      const f = (fundamental || {}).metrics || {};
+      const rows = [];
+      const pe = Number(f.trailingPE ?? info?.trailingPE);
+      if (!Number.isNaN(pe)) {
+        const s = pe < 20 ? [t("cm_pe_att"), "good"] : pe > 35 ? [t("cm_pe_exp"), "bad"] : [t("cm_pe_fair"), "neutralb"];
+        const m = pe < 20 ? t("cm_pe_m1") : pe > 35 ? t("cm_pe_m2") : t("cm_pe_m3");
+        rows.push([t("cm_pe_name"), `<span class="meaning-badge ${s[1]}">${s[0]}</span>`, m]);
+      }
+      const de = Number(f.debtToEquity);
+      if (!Number.isNaN(de)) {
+        const s = de < 80 ? [t("cm_de_ok"), "good"] : de > 200 ? [t("cm_de_risk"), "bad"] : [t("cm_de_man"), "neutralb"];
+        const m = de < 80 ? t("cm_de_m1") : de > 200 ? t("cm_de_m2") : t("cm_de_m3");
+        rows.push([t("cm_de_name"), `<span class="meaning-badge ${s[1]}">${s[0]}</span>`, m]);
+      }
+      const pm = Number(f.profitMargins);
+      if (!Number.isNaN(pm)) {
+        const s = pm > 0.2 ? [t("cm_pm_str"), "good"] : pm < 0.05 ? [t("cm_pm_weak"), "bad"] : [t("cm_pm_avg"), "neutralb"];
+        const m = pm > 0.2 ? t("cm_pm_m1") : pm < 0.05 ? t("cm_pm_m2") : t("cm_pm_m3");
+        rows.push([t("cm_pm_name"), `<span class="meaning-badge ${s[1]}">${s[0]}</span>`, m]);
+      }
+      $("companyMeaningTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") : `<tr><td colspan='3'>${t("no_data")}</td></tr>`;
+    }
+
+    function renderToolkitAndCritical(close, stop, take) {
+      ensureToolkitKpiGrid("traderToolkitKpis", TOOLKIT_MAIN_KPIS);
+      ensureToolkitKpiGrid("criticalControls", TOOLKIT_CRITICAL_KPIS);
+      refreshToolkitKpiLabels();
+
+      let account = Number($("accountSize").value || 0);
+      const riskPct = Number($("riskPct").value || 1);
+      const maxAllocPct = Number($("maxAllocPct").value || 20);
+      const feesBps = Number($("feesBps").value || 10);
+      const inv = getInstrumentCurrency();
+      const rate = getUsdTryForDisplay();
+      const disp = ($("currencySelect") && $("currencySelect").value) || "usd";
+      if (rate && rate > 0) {
+        if (disp === "usd" && inv === "TRY") account = account * rate;
+        else if (disp === "try" && inv === "USD") account = account / rate;
+      }
+
+      const riskAmount = account * (riskPct / 100);
+      const stopDist = Math.max(0.0001, close - stop);
+      const riskPos = close > 0 ? Math.floor(riskAmount / stopDist) : 0;
+      const maxAllocShares = close > 0 ? Math.floor((account * (maxAllocPct / 100)) / close) : 0;
+      const finalShares = Math.max(0, Math.min(riskPos, maxAllocShares));
+      const grossCost = finalShares * close;
+      const feeCost = grossCost * (feesBps / 10000);
+      const rr = (take - close) / Math.max(0.0001, close - stop);
+
+      const stopLossNative = Math.max(0, (close - stop) * finalShares);
+      const targetNative = Math.max(0, (take - close) * finalShares);
+      const breakevenWinRate = rr > 0 ? (1 / (1 + rr)) * 100 : 100;
+      const positionRiskPct = account > 0 ? (stopLossNative / account) * 100 : 0;
+      const expectedEdgeNative = (targetNative * 0.45) - (stopLossNative * 0.55) - feeCost;
+      const capitalAtRiskAfterFeesNative = stopLossNative + feeCost;
+
+      const shareDisp = String(Math.max(0, Math.floor(finalShares)));
+      const riskDisp = nativeToDisplayAmount(riskAmount, inv, rate);
+      const grossDisp = nativeToDisplayAmount(grossCost, inv, rate);
+      const feeDisp = nativeToDisplayAmount(feeCost, inv, rate);
+      const stopLDisp = nativeToDisplayAmount(stopLossNative, inv, rate);
+      const tgtDisp = nativeToDisplayAmount(targetNative, inv, rate);
+      const capRiskDisp = nativeToDisplayAmount(capitalAtRiskAfterFeesNative, inv, rate);
+      const edgeDisp = nativeToDisplayAmount(expectedEdgeNative, inv, rate);
+
+      setToolkitKpiCell("traderToolkitKpis", "kpi_final_pos", fmtTpl(t("kpi_fmt_shares"), { n: shareDisp }));
+      setToolkitKpiCell("traderToolkitKpis", "kpi_risk_amt", displayMoneySymbol() + (Number.isFinite(riskDisp) ? riskDisp.toFixed(2) : "—"));
+      setToolkitKpiCell("traderToolkitKpis", "kpi_cap_used", displayMoneySymbol() + (Number.isFinite(grossDisp) ? grossDisp.toFixed(2) : "—"));
+      setToolkitKpiCell("traderToolkitKpis", "kpi_rr", rr.toFixed(2));
+      setToolkitKpiCell("traderToolkitKpis", "kpi_stop_d", displayMoneySymbol() + (Number.isFinite(stopLDisp) ? stopLDisp.toFixed(2) : "—"));
+      setToolkitKpiCell("traderToolkitKpis", "kpi_tgt_d", displayMoneySymbol() + (Number.isFinite(tgtDisp) ? tgtDisp.toFixed(2) : "—"));
+
+      setToolkitKpiCell("criticalControls", "cr_breakeven", `${breakevenWinRate.toFixed(1)}%`);
+      setToolkitKpiCell("criticalControls", "cr_pos_risk", `${positionRiskPct.toFixed(2)}%`);
+      setToolkitKpiCell("criticalControls", "cr_fees", displayMoneySymbol() + (Number.isFinite(feeDisp) ? feeDisp.toFixed(2) : "—"));
+      setToolkitKpiCell("criticalControls", "cr_cap_risk", displayMoneySymbol() + (Number.isFinite(capRiskDisp) ? capRiskDisp.toFixed(2) : "—"));
+      setToolkitKpiCell("criticalControls", "cr_edge", `${Number.isFinite(edgeDisp) && edgeDisp >= 0 ? "+" : ""}` + displayMoneySymbol() + (Number.isFinite(edgeDisp) ? edgeDisp.toFixed(2) : "—"));
+
+      lastPlannedShares = finalShares;
+      const cw = $("constraintWarnings");
+      const rc = lastAnalysis?.risk_constraints;
+      let whtml = "";
+      if (rc && maxAllocPct > Number(rc.max_single_position_pct)) {
+        whtml += `<div class="constraint-warn">${fmtTpl(t("cwarn_alloc"), { p: maxAllocPct, c: rc.max_single_position_pct })}</div>`;
+      }
+      if (lastAnalysis?.trade_guards?.verdict === "BLOCK_SUGGESTED") {
+        whtml += `<div class="constraint-warn">${t("cwarn_guard")}</div>`;
+      }
+      cw.innerHTML = whtml;
+    }
+
+    /** Toolkit inputs only: full renderAnalysis() reflows the entire page and causes vertical jump in Safari. */
+    function rerenderToolkitOnly() {
+      if (!lastAnalysis) return;
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      const iv = lastAnalysis.indicator_values || {};
+      const close = Number(iv.close || 0);
+      const atr = Number(iv.atr || 0);
+      const stop = close > 0 ? close - 1.5 * atr : 0;
+      const take = close > 0 ? close + 2.0 * atr : 0;
+      renderToolkitAndCritical(close, stop, take);
+      if ($("featStress").checked) renderStressScenarios(lastAnalysis);
+      restoreScroll(sx, sy);
+    }
+
+    function renderTradeGuards(data) {
+      const el = $("tradeGuardsBanner");
+      const g = data?.trade_guards;
+      if (!g) { el.style.display = "none"; return; }
+      el.style.display = "block";
+      const verdict = g.verdict || "CLEAR";
+      const issues = g.issues || [];
+      if (verdict === "CLEAR" && issues.length === 0) {
+        el.className = "card guard-banner guard-ok";
+        const earn = g.earnings || {};
+        const liq = g.liquidity || {};
+        const vol = liq.avg_dollar_volume != null ? "$" + liq.avg_dollar_volume.toLocaleString() : "—";
+        const days = earn.days_until != null ? ` (${earn.days_until}d)` : "";
+        el.innerHTML = `<strong>${t("guard_pre")}</strong> ${fmtTpl(t("guard_clear"), { d: earn.next_earnings_date || t("guard_unknown"), days, vol })}`;
+        return;
+      }
+      const cls = verdict === "BLOCK_SUGGESTED" ? "guard-critical" : "guard-warn";
+      el.className = `card guard-banner ${cls}`;
+      const list = issues.map((i) => `<li><strong>${i.code}</strong> (${i.severity}): ${i.message}</li>`).join("");
+      el.innerHTML = `<strong>${t("guard_verdict")}</strong> ${verdict.replace(/_/g, " ")}<ul class="guard-list">${list}</ul><div class="helper">${t("guard_issues")}</div>`;
+    }
+
+    function applyFeatureToggles() {
+      localStorage.setItem(LS_FEAT_STRESS, $("featStress").checked ? "1" : "0");
+      const sOn = $("featStress").checked;
+      $("stressSection").style.display = sOn ? "" : "none";
+      if (sOn && lastAnalysis) renderStressScenarios(lastAnalysis);
+    }
+
+    function initFeatureTogglesFromStorage() {
+      $("featStress").checked = localStorage.getItem(LS_FEAT_STRESS) !== "0";
+      applyFeatureToggles();
+    }
+
+    function renderStressScenarios(data) {
+      if (!$("featStress").checked) return;
+      const sc = getStressPayload(data);
+      const wrap = $("stressTableWrap");
+      if (!sc || !sc.rows || !sc.rows.length) {
+        wrap.innerHTML = `<div class="action-note">${t("stress_no_price")}</div>`;
+        return;
+      }
+      const ref = Number(sc.reference_price);
+      const disc = currentLang === "tr" ? t("stress_disclaimer") : (sc.disclaimer || t("stress_disclaimer"));
+      const inv = getInstrumentCurrency();
+      const rate = getUsdTryForDisplay();
+      const refDisp = formatDisplayPrice(ref, 2);
+      const rows = sc.rows.map((x) => {
+        const price = Number(x.price);
+        const pnlN = lastPlannedShares ? (price - ref) * lastPlannedShares : null;
+        const priceD = nativeToDisplayAmount(price, inv, rate);
+        const pnlD = pnlN != null ? nativeToDisplayAmount(pnlN, inv, rate) : null;
+        return `<tr><td>${x.shock_pct}%</td><td>${Number.isFinite(priceD) ? displayMoneySymbol() + priceD.toFixed(2) : "—"}</td><td>${pnlD != null && Number.isFinite(pnlD) ? displayMoneySymbol() + pnlD.toFixed(2) : "—"}</td></tr>`;
+      }).join("");
+      const refHtml = fmtTpl(t("stress_ref"), { r: refDisp, s: String(lastPlannedShares) });
+      wrap.innerHTML = `<div class="helper">${refHtml}</div><table class="stress-table"><thead><tr><th>${t("stress_shock")}</th><th>${t("stress_price")}</th><th>${t("stress_pnl")}</th></tr></thead><tbody>${rows}</tbody></table><div class="helper">${disc}</div>`;
+    }
+
+    function renderAnalysis(data) {
+      lastAnalysis = data;
+      const iv = data.indicator_values || {};
+      const close = Number(iv.close || 0);
+      const atr = Number(iv.atr || 0);
+      const stop = close > 0 ? close - 1.5 * atr : 0;
+      const take = close > 0 ? close + 2.0 * atr : 0;
+      const trend = (Number(iv.sma_short) > Number(iv.sma_long) && Number(iv.macd_line) > Number(iv.macd_signal)) ? "BULL" :
+                    (Number(iv.sma_short) < Number(iv.sma_long) ? "BEAR" : "NEUTRAL");
+      let riskClass = "risk-med";
+      let riskLabel = t("risk_med");
+      if (atr > 0) {
+        const volr = atr / Math.max(0.0001, close);
+        if (volr > 0.03) { riskClass = "risk-high"; riskLabel = t("risk_high"); }
+        else if (volr > 0.015) { riskClass = "risk-med"; riskLabel = t("risk_med"); }
+        else { riskClass = "risk-low"; riskLabel = t("risk_low"); }
+      }
+      const sig = data.signal || "HOLD";
+      const biasScore = (data.score || 0) + (trend === "BULL" ? 0.12 : (trend === "BEAR" ? -0.12 : 0));
+      const biasSig = biasScore >= 0.15 ? "BUY" : (biasScore <= -0.15 ? "SELL" : "HOLD");
+      const left = ((clamp(Number(data.score || 0), -1, 1) + 1) / 2) * 100;
+
+      setSignalBadge(sig);
+      $("primaryDecisionValue").className = `value ${sig}`;
+      $("primaryDecisionValue").textContent = dispSignal(sig);
+      $("marketBiasValue").className = `value ${biasSig}`;
+      $("marketBiasValue").textContent = dispSignal(biasSig);
+      $("zonePointer").style.left = `${left}%`;
+
+      setKpis("signalKpis", [
+        { kk: "kpi_ticker", v: data.ticker || "-" },
+        { kk: "kpi_score", v: data.score ?? "-" },
+        { kk: "kpi_confidence", v: data.confidence || "-" },
+        { kk: "kpi_sentiment", v: `${data.sentiment?.label || "-"} (${data.sentiment?.score ?? 0})` }
+      ]);
+
+      renderIndicators(iv);
+      renderComponents(data.component_scores || {});
+      renderNotes(data.notes || []);
+      renderFundamental(data.fundamental || {});
+      renderTechnicalMeaning(iv);
+      renderCompanyMeaning(data?.info || {}, data.fundamental || {});
+      renderMtf(data.mtf || {});
+      renderCoach(data);
+      renderChartBadges(data, trend);
+      renderForecast(data);
+      renderTradeGuards(data);
+
+      const trendDisp = trend === "BULL" ? t("trend_bull") : (trend === "BEAR" ? t("trend_bear") : t("trend_mixed"));
+      const rows = [
+        ["tp_sig", dispSignal(sig), "tp_sig_m"],
+        ["tp_score", String(data.score ?? "-"), "tp_score_m"],
+        ["tp_conf", String(data.confidence || "-"), "tp_conf_m"],
+        ["tp_trend", `<span class="mini-signal ${trend === "BULL" ? "BUY" : (trend === "BEAR" ? "SELL" : "HOLD")}">${trendDisp}</span>`, "tp_trend_m"],
+        ["tp_risk", `<span class="mini-signal ${riskClass}">${riskLabel}</span>`, "tp_risk_m"],
+        ["tp_stop", stop ? formatDisplayPrice(stop, 2) : "-", "tp_stop_m"],
+        ["tp_take", take ? formatDisplayPrice(take, 2) : "-", "tp_take_m"]
+      ];
+      $("tradePlanTable").querySelector("tbody").innerHTML = rows.map((r) => `<tr><td>${t(r[0])}</td><td>${r[1]}</td><td>${t(r[2])}</td></tr>`).join("");
+
+      renderToolkitAndCritical(close, stop, take);
+      if ($("featStress").checked) renderStressScenarios(data);
+      $("rawJson").textContent = JSON.stringify(data, null, 2);
+    }
+
+    function renderBacktest(d) {
+      setKpis("backtestKpis", [
+        { kk: "bt_tr", v: d.total_return || "-" },
+        { kk: "bt_sharpe", v: d.sharpe_ratio || "-" },
+        { kk: "bt_wr", v: d.win_rate || "-" },
+        { kk: "bt_mdd", v: d.max_drawdown || "-" }
+      ]);
+      $("backtestRaw").textContent = JSON.stringify(d, null, 2);
+    }
+
+    function sanitizeSeries(series) {
+      return (series || []).filter((x) => x && Number.isFinite(Number(x.open)) && Number.isFinite(Number(x.high)) && Number.isFinite(Number(x.low)) && Number.isFinite(Number(x.close)));
+    }
+
+    function updateSliderLabels() {
+      $("startPct").textContent = `${$("rangeStart").value}%`;
+      $("endPct").textContent = `${$("rangeEnd").value}%`;
+    }
+
+    function attachChartTooltip(series) {
+      const svg = $("priceChart");
+      const tip = $("chartTooltip");
+      const pad = 24;
+      svg.onmousemove = (e) => {
+        const rect = svg.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const usable = Math.max(1, rect.width - (2 * (pad / 900) * rect.width));
+        const idx = Math.max(0, Math.min(series.length - 1, Math.round(((x - (pad / 900) * rect.width) / usable) * (series.length - 1))));
+        const p = series[idx];
+        if (!p) return;
+        tip.style.display = "block";
+        tip.style.left = `${x}px`;
+        tip.style.top = `${Math.max(20, e.clientY - rect.top)}px`;
+        const ic = getInstrumentCurrency();
+        tip.textContent = `${new Date(p.time).toLocaleDateString()} | ${ic} O:${Number(p.open).toFixed(2)} H:${Number(p.high).toFixed(2)} L:${Number(p.low).toFixed(2)} C:${Number(p.close).toFixed(2)}`;
+      };
+      svg.onmouseleave = () => { tip.style.display = "none"; };
+    }
+
+    function renderChart(data) {
+      lastHistory = data;
+      const allRaw = sanitizeSeries(data?.series || []);
+      const svg = $("priceChart");
+      updateSliderLabels();
+
+      if (!allRaw.length) {
+        svg.innerHTML = `<rect x="0" y="0" width="900" height="240" fill="#fff"/><text x="20" y="40" fill="#64748b" font-size="14">${t("chart_no_data")}</text>`;
+        $("chartMetaLeft").textContent = `${data?.ticker || "-"} | ${t("chart_meta_nodata")}`;
+        $("chartMetaRight").textContent = "-";
+        return;
+      }
+
+      let s = Number($("rangeStart").value || 0);
+      let e = Number($("rangeEnd").value || 100);
+      if (s >= e) s = Math.max(0, e - 5);
+      $("rangeStart").value = String(s);
+
+      const sIdx = Math.floor((s / 100) * allRaw.length);
+      const eIdx = Math.max(sIdx + 5, Math.floor((e / 100) * allRaw.length));
+      const series = allRaw.slice(sIdx, eIdx);
+      if (!series.length) return;
+
+      const closes = series.map((x) => Number(x.close));
+      const lows = series.map((x) => Number(x.low));
+      const highs = series.map((x) => Number(x.high));
+      const min = Math.min(...lows);
+      const max = Math.max(...highs);
+      const span = Math.max(0.0001, max - min);
+      const w = 900, h = 240, pad = 24;
+      const chartType = $("chartType").value;
+      const overlay = $("overlaySelect").value;
+
+      let body = `<rect x="0" y="0" width="${w}" height="${h}" fill="#fff"/>`;
+      for (let i = 0; i <= 6; i++) {
+        const gy = pad + (i * (h - pad * 2)) / 6;
+        body += `<line x1="${pad}" y1="${gy}" x2="${w-pad}" y2="${gy}" stroke="#e5eaf3" stroke-width="1"/>`;
+      }
+      for (let i = 0; i <= 6; i++) {
+        const gx = pad + (i * (w - pad * 2)) / 6;
+        body += `<line x1="${gx}" y1="${pad}" x2="${gx}" y2="${h-pad}" stroke="#eef2f8" stroke-width="1"/>`;
+      }
+      const xCoord = (i, n) => pad + (i * (w - pad * 2)) / Math.max(1, n - 1);
+      const yCoord = (v) => h - pad - ((v - min) / span) * (h - pad * 2);
+      if (chartType === "candles") {
+        const cw = Math.max(2, (w - pad * 2) / Math.max(1, series.length) * 0.6);
+        series.forEach((p, i) => {
+          const x = xCoord(i, series.length);
+          const yO = yCoord(Number(p.open));
+          const yC = yCoord(Number(p.close));
+          const yH = yCoord(Number(p.high));
+          const yL = yCoord(Number(p.low));
+          const c = Number(p.close) >= Number(p.open) ? "#16a34a" : "#dc2626";
+          body += `<line x1="${x}" y1="${yH}" x2="${x}" y2="${yL}" stroke="${c}" stroke-width="1.2"/>`;
+          body += `<rect x="${x - cw / 2}" y="${Math.min(yO, yC)}" width="${cw}" height="${Math.max(1, Math.abs(yC - yO))}" fill="${c}" opacity="0.75"/>`;
+        });
+      } else if (chartType === "ohlc") {
+        const bw = Math.max(2, (w - pad * 2) / Math.max(1, series.length) * 0.4);
+        series.forEach((p, i) => {
+          const x = xCoord(i, series.length);
+          const yO = yCoord(Number(p.open)), yC = yCoord(Number(p.close)), yH = yCoord(Number(p.high)), yL = yCoord(Number(p.low));
+          const c = Number(p.close) >= Number(p.open) ? "#16a34a" : "#dc2626";
+          body += `<line x1="${x}" y1="${yH}" x2="${x}" y2="${yL}" stroke="${c}" stroke-width="1.2"/>`;
+          body += `<line x1="${x-bw}" y1="${yO}" x2="${x}" y2="${yO}" stroke="${c}" stroke-width="1.2"/>`;
+          body += `<line x1="${x}" y1="${yC}" x2="${x+bw}" y2="${yC}" stroke="${c}" stroke-width="1.2"/>`;
+        });
+      } else if (chartType === "area") {
+        const pts = closes.map((c, i) => `${xCoord(i, closes.length).toFixed(2)},${yCoord(c).toFixed(2)}`).join(" ");
+        const firstX = xCoord(0, closes.length), lastX = xCoord(closes.length - 1, closes.length);
+        const area = `${firstX},${h-pad} ${pts} ${lastX},${h-pad}`;
+        const up = closes[closes.length - 1] >= closes[0];
+        body += `<polygon points="${area}" fill="${up ? "#86efac" : "#fecaca"}" opacity="0.45"/>`;
+        body += `<polyline points="${pts}" fill="none" stroke="${up ? "#15803d" : "#b91c1c"}" stroke-width="2.2"/>`;
+      } else {
+        const pts = closes.map((c, i) => {
+          const x = xCoord(i, closes.length);
+          const y = yCoord(c);
+          return `${x.toFixed(2)},${y.toFixed(2)}`;
+        }).join(" ");
+        const up = closes[closes.length - 1] >= closes[0];
+        body += `<polyline points="${pts}" fill="none" stroke="${up ? "#16a34a" : "#dc2626"}" stroke-width="2.4"/>`;
+      }
+
+      const allOv = overlay === "all";
+      if (allOv || overlay === "zones") {
+        body += `<rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${(h - pad * 2) / 3}" fill="#fee2e2" opacity=".22"/>`;
+        body += `<rect x="${pad}" y="${pad + (h - pad * 2) / 3}" width="${w - pad * 2}" height="${(h - pad * 2) / 3}" fill="#fef3c7" opacity=".22"/>`;
+        body += `<rect x="${pad}" y="${pad + 2 * (h - pad * 2) / 3}" width="${w - pad * 2}" height="${(h - pad * 2) / 3}" fill="#dcfce7" opacity=".22"/>`;
+      }
+      if ((allOv || overlay === "trade") && closes.length) {
+        const last = closes[closes.length - 1];
+        const atrApprox = Math.max(0.01, span / 20);
+        const stop = last - 1.5 * atrApprox;
+        const take = last + 2 * atrApprox;
+        const yS = h - pad - ((stop - min) / span) * (h - pad * 2);
+        const yT = h - pad - ((take - min) / span) * (h - pad * 2);
+        body += `<line x1="${pad}" y1="${yS}" x2="${w - pad}" y2="${yS}" stroke="#dc2626" stroke-dasharray="4 3"/>`;
+        body += `<line x1="${pad}" y1="${yT}" x2="${w - pad}" y2="${yT}" stroke="#16a34a" stroke-dasharray="4 3"/>`;
+      }
+      if (allOv || overlay === "sma") {
+        const sma = (arr, n, i) => {
+          if (i < n - 1) return null;
+          const seg = arr.slice(i - n + 1, i + 1);
+          return seg.reduce((a, b) => a + b, 0) / n;
+        };
+        const drawSma = (n, color) => {
+          const pts = closes.map((_, i) => sma(closes, n, i)).map((v, i) => v == null ? null : `${xCoord(i, closes.length).toFixed(2)},${yCoord(v).toFixed(2)}`).filter(Boolean).join(" ");
+          if (pts) body += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5"/>`;
+        };
+        drawSma(20, "#2563eb");
+        drawSma(50, "#7c3aed");
+      }
+      if (allOv || overlay === "bollinger") {
+        const sma20 = [];
+        const std20 = [];
+        for (let i = 0; i < closes.length; i++) {
+          if (i < 19) { sma20.push(null); std20.push(null); continue; }
+          const seg = closes.slice(i - 19, i + 1);
+          const mean = seg.reduce((a, b) => a + b, 0) / seg.length;
+          const variance = seg.reduce((a, b) => a + ((b - mean) ** 2), 0) / seg.length;
+          sma20.push(mean);
+          std20.push(Math.sqrt(variance));
+        }
+        const upPts = [], dnPts = [];
+        for (let i = 0; i < closes.length; i++) {
+          if (sma20[i] == null) continue;
+          upPts.push(`${xCoord(i, closes.length).toFixed(2)},${yCoord(sma20[i] + 2 * std20[i]).toFixed(2)}`);
+          dnPts.push(`${xCoord(i, closes.length).toFixed(2)},${yCoord(sma20[i] - 2 * std20[i]).toFixed(2)}`);
+        }
+        if (upPts.length) body += `<polyline points="${upPts.join(" ")}" fill="none" stroke="#0ea5e9" stroke-width="1.2"/>`;
+        if (dnPts.length) body += `<polyline points="${dnPts.join(" ")}" fill="none" stroke="#0ea5e9" stroke-width="1.2"/>`;
+      }
+      if ((allOv || overlay === "signals") && closes.length > 4) {
+        for (let i = 1; i < closes.length - 1; i++) {
+          const isBuy = closes[i] < closes[i - 1] && closes[i] < closes[i + 1];
+          const isSell = closes[i] > closes[i - 1] && closes[i] > closes[i + 1];
+          if (!isBuy && !isSell) continue;
+          const x = xCoord(i, closes.length), y = yCoord(closes[i]);
+          const c = isBuy ? "#16a34a" : "#dc2626";
+          body += `<circle cx="${x}" cy="${y}" r="3" fill="${c}" />`;
+        }
+      }
+
+      const step = Math.max(1, Math.floor(series.length / 5));
+      for (let i = 0; i < series.length; i += step) {
+        const x = xCoord(i, series.length);
+        const d = new Date(series[i].time);
+        const label = `${d.getMonth()+1}/${d.getDate()}`;
+        body += `<text x="${x}" y="${h-6}" text-anchor="middle" fill="#64748b" font-size="10">${label}</text>`;
+      }
+      svg.innerHTML = body;
+      const ccy = (lastAnalysis && lastAnalysis.instrument_currency) || "";
+      const curNote = ccy ? " · " + fmtTpl(t("chart_prices_native"), { cur: ccy }) : "";
+      $("chartMetaLeft").textContent = fmtTpl(t("chart_meta_left"), { t: data.ticker, p: data.period, i: data.interval, n: String(series.length) }) + curNote;
+      $("chartMetaRight").textContent = fmtTpl(t("chart_meta_minmax"), { lo: min.toFixed(2), hi: max.toFixed(2) });
+      attachChartTooltip(series);
+    }
+
+    let autoAnalyzeTimer = null;
+    function scheduleAutoAnalyze() {
+      if (autoAnalyzeTimer) clearTimeout(autoAnalyzeTimer);
+      autoAnalyzeTimer = setTimeout(() => { runAnalysis(); }, 550);
+    }
+
+    async function runAnalysis() {
+      const btn = $("analyzeBtn");
+      btn.disabled = true;
+      try {
+        const ticker = $("ticker").value.trim().toUpperCase();
+        const exchange = $("exchangeSelect").value;
+        lastTickerLoaded = ticker;
+        const raw = $("period").value;
+        const period = raw.includes("|") ? raw.split("|")[0] : raw;
+        const interval = raw.includes("|") ? raw.split("|")[1] : "1d";
+        const hp = linesToPipe($("headlines").value);
+        const q = new URLSearchParams({ ticker, period, interval, exchange });
+        if (hp) q.set("headlines", hp);
+
+        const [a, i, h, n, an] = await Promise.all([
+          fetch(apiPath(`/analyze?${q}`)),
+          fetch(apiPath(`/info?${new URLSearchParams({ ticker, exchange })}`)),
+          fetch(apiPath(`/history?${new URLSearchParams({ ticker, exchange, period, interval })}`)),
+          fetch(apiPath(`/news?${new URLSearchParams({ ticker, exchange, limit: "5" })}`)),
+          fetch(apiPath(`/announcements?${new URLSearchParams({ ticker, exchange, limit: "6" })}`)),
+        ]);
+        const ad = await a.json();
+        if (!a.ok) throw new Error(ad.detail || "Analysis failed.");
+        renderAnalysis(ad);
+        const infoData = i.ok ? await i.json() : {};
+        ad.info = infoData;
+        renderCompany(infoData);
+        renderChart(h.ok ? await h.json() : { ticker: resolvedTickerForApi(), period, interval, series: [] });
+        renderNews(n.ok ? await n.json() : { items: [] });
+        renderAnnouncements(an.ok ? await an.json() : { items: [] });
+        refreshReadiness();
+        fetchLiveQuote();
+      } catch (err) {
+        $("rawJson").textContent = String(err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function liveRefreshAllowed() {
+      if (document.hidden) return false;
+      const a = document.activeElement;
+      if (a && a.matches && a.matches("input, textarea, select")) return false;
+      return true;
+    }
+    function startLiveRefresh() {
+      setInterval(async () => {
+        try {
+          if (!liveRefreshAllowed()) return;
+          await runAnalysis();
+        } catch (_) {}
+      }, 30000);
+    }
+
+    async function runBacktest() {
+      const btn = $("backtestBtn");
+      btn.disabled = true;
+      try {
+        const ticker = $("ticker").value.trim().toUpperCase();
+        const period = $("btPeriod").value;
+        const sentiment = $("btSentimentScore").value || "0.0";
+        const r = await fetch(apiPath(`/backtest?${new URLSearchParams({ ticker, period, sentiment_score: sentiment, exchange: $("exchangeSelect").value })}`));
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Backtest failed.");
+        renderBacktest(d);
+      } catch (err) {
+        $("backtestRaw").textContent = String(err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll(".range-presets button").forEach((btn) => {
+      btn.onclick = () => {
+        const w = Number(btn.dataset.window || 100);
+        $("rangeStart").value = String(Math.max(0, 100 - w));
+        $("rangeEnd").value = "100";
+        if (lastHistory) renderChart(lastHistory);
+      };
+    });
+
+    $("analyzeBtn").onclick = runAnalysis;
+    $("backtestBtn").onclick = runBacktest;
+    $("investNotesSaveBtn").onclick = () => {
+      const tick = $("ticker").value.trim().toUpperCase();
+      localStorage.setItem(investNotesKey(tick), $("investNotesTextarea").value);
+      $("investNotesStatus").textContent = t("invest_notes_saved");
+    };
+
+    $("ticker").onchange = () => { loadInvestNotesForTicker(); scheduleAutoAnalyze(); };
+    $("ticker").addEventListener("input", () => {
+      applyInferredListingImmediate();
+      const v = resolvedTickerForApi();
+      if (lastAnalysis && v && v !== String(lastAnalysis.ticker || "").toUpperCase()) {
+        lastPollPrice = null;
+        quotePollSymbol = "";
+        clearQuoteDisplay();
+      }
+      scheduleAutoAnalyze();
+    });
+
+    $("featStress").addEventListener("change", applyFeatureToggles);
+
+    $("langSelect").addEventListener("change", () => setLang($("langSelect").value));
+    $("exchangeSelect").addEventListener("change", () => {
+      renderQuickTickers();
+      onDisplayCurrencyOrExchangeChange();
+      scheduleAutoAnalyze();
+    });
+    $("currencySelect").addEventListener("change", () => onDisplayCurrencyOrExchangeChange());
+    $("readinessPeers").oninput = scheduleReadinessOnly;
+    $("period").onchange = scheduleAutoAnalyze;
+    $("headlines").oninput = scheduleAutoAnalyze;
+    $("btSentimentScore").onchange = scheduleAutoAnalyze;
+    $("chartType").onchange = () => lastHistory && renderChart(lastHistory);
+    $("overlaySelect").onchange = () => lastHistory && renderChart(lastHistory);
+    $("rangeStart").oninput = () => {
+      const s = Number($("rangeStart").value), e = Number($("rangeEnd").value);
+      if (s >= e) $("rangeStart").value = String(Math.max(0, e - 5));
+      if (lastHistory) renderChart(lastHistory);
+    };
+    $("rangeEnd").oninput = () => {
+      const s = Number($("rangeStart").value), e = Number($("rangeEnd").value);
+      if (e <= s) $("rangeEnd").value = String(Math.min(100, s + 5));
+      if (lastHistory) renderChart(lastHistory);
+    };
+    $("accountSize").oninput = rerenderToolkitOnly;
+    $("riskPct").oninput = rerenderToolkitOnly;
+    $("maxAllocPct").oninput = rerenderToolkitOnly;
+    $("feesBps").oninput = rerenderToolkitOnly;
+
+    currentLang = localStorage.getItem(LS_LANG) === "tr" ? "tr" : "en";
+    $("langSelect").value = currentLang;
+    $("exchangeSelect").value = localStorage.getItem(LS_EXCHANGE) === "bist" ? "bist" : "us";
+    $("currencySelect").value = localStorage.getItem(LS_CURRENCY) === "try" ? "try" : "usd";
+    applyStaticI18n();
+    applyInferredListingImmediate();
+    paintReadinessTierTbody();
+    initFeatureTogglesFromStorage();
+    loadInvestNotesForTicker();
+    startQuotePoll();
+    runAnalysis();
+    startLiveRefresh();
+
+  </script>
+</body>
+</html>

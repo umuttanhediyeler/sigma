@@ -1,0 +1,85 @@
+# ============================================================
+# Quant Signal System — Central Configuration
+# ============================================================
+
+system:
+  name: "SIGMA"
+  version: "1.0.0"
+  log_level: "INFO"
+  log_file: "logs/quant.log"
+
+data:
+  default_period: "1y"
+  default_interval: "1d"
+  intraday_interval: "5m"
+  intraday_period: "5d"
+  cache_enabled: true
+  cache_ttl_seconds: 300
+
+indicators:
+  rsi:
+    period: 14
+    oversold: 30
+    overbought: 70
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  sma:
+    short: 20
+    long: 50
+  ema:
+    short: 12
+    long: 26
+  bollinger:
+    period: 20
+    std_dev: 2.0
+  atr:
+    period: 14
+
+sentiment:
+  engine: "vader"             # vader | textblob | finbert
+  positive_threshold: 0.05
+  negative_threshold: -0.05
+
+strategy:
+  weights:
+    rsi: 0.22
+    macd: 0.22
+    ma_cross: 0.18
+    bollinger: 0.13
+    sentiment: 0.10
+    fundamental: 0.15
+  thresholds:
+    buy: 0.20
+    sell: -0.20
+
+fundamental:
+  pe_good_max: 18.0
+  pe_bad_min: 35.0
+  pb_good_max: 3.0
+  pb_bad_min: 8.0
+  margin_good: 0.20
+  margin_bad: 0.05
+  debt_to_equity_good_max: 70.0
+  debt_to_equity_bad_min: 200.0
+  roe_good: 0.15
+  roe_bad: 0.05
+
+backtest:
+  initial_capital: 100000.0
+  commission: 0.001
+  slippage: 0.0005
+  risk_free_rate: 0.05
+
+# Pre-commitment / execution realism (UI + analyze trade_guards)
+risk_guards:
+  earnings_blackout_days_before: 3
+  earnings_blackout_days_after: 1
+  min_avg_dollar_volume_20d: 5000000
+  spread_bps_added_to_slippage: 0
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  reload: false
